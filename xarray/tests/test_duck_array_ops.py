@@ -826,6 +826,26 @@ def test_argmin_max_error():
 
 
 @pytest.mark.parametrize(
+    "dtype", ["datetime64[ns]", "datetime64[s]", "timedelta64[ns]"]
+)
+def test_argmin_max_skipna_nat(dtype, use_dask):
+    # NaT is the smallest int64, numpy's nanargmin and nanargmax do not skip it
+    values = np.array([[1, -1, 2], [3, 4, -1], [5, 0, -1]], dtype=np.int64)
+    data = np.where(values == -1, np.iinfo(np.int64).min, values).view(dtype)
+    da = DataArray(data, dims=["x", "y"])
+    if use_dask:
+        da = da.chunk({"x": 1})
+
+    assert_equal(da.argmin("x", skipna=True), DataArray([0, 2, 0], dims="y"))
+    assert_equal(da.argmax("x", skipna=True), DataArray([2, 1, 0], dims="y"))
+    assert_equal(da.argmin("y", skipna=True), DataArray([0, 0, 1], dims="x"))
+    assert_equal(da.argmax("y", skipna=True), DataArray([2, 1, 0], dims="x"))
+
+    with pytest.raises(ValueError, match="All-NaN slice"):
+        da[1:, 2].argmax("x", skipna=True).compute()
+
+
+@pytest.mark.parametrize(
     ["array", "expected"],
     [
         (

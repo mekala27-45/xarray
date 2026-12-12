@@ -113,6 +113,11 @@ Bug Fixes
   results are now variable-width ``StringDType`` strings (objects for bytes),
   and the computed dtype matches the dtype of the dask array (:pull:`12003`).
   By `Michael Niklas <https://github.com/headtr1ck>`_.
+- :py:meth:`DataArray.argmin`, :py:meth:`DataArray.argmax` and the
+  :py:class:`Dataset` and :py:class:`Variable` methods with ``skipna=True`` now
+  skip ``NaT`` in ``datetime64`` and ``timedelta64`` data, instead of returning
+  the position of a ``NaT`` (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

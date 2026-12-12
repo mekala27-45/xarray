@@ -84,9 +84,24 @@ def nanmax(a, axis=None, out=None):
     return nputils.nanmax(a, axis=axis)
 
 
+def _datetime_fill_value(dtype, largest):
+    """Largest or smallest valid value of a datetime64 or timedelta64 dtype.
+
+    NaT is stored as the smallest int64, so the smallest valid value is one
+    above it.
+    """
+    info = np.iinfo(np.int64)
+    value = info.max if largest else info.min + 1
+    return np.array(value, dtype=np.int64).view(dtype)
+
+
 def nanargmin(a, axis=None):
     if a.dtype.kind == "O":
         fill_value = dtypes.get_pos_infinity(a.dtype)
+        return _nan_argminmax_object("argmin", fill_value, a, axis=axis)
+    if a.dtype.kind in "mM":
+        # numpy's nanargmin does not skip NaT
+        fill_value = _datetime_fill_value(a.dtype, largest=True)
         return _nan_argminmax_object("argmin", fill_value, a, axis=axis)
 
     return nputils.nanargmin(a, axis=axis)
@@ -95,6 +110,10 @@ def nanargmin(a, axis=None):
 def nanargmax(a, axis=None):
     if a.dtype.kind == "O":
         fill_value = dtypes.get_neg_infinity(a.dtype)
+        return _nan_argminmax_object("argmax", fill_value, a, axis=axis)
+    if a.dtype.kind in "mM":
+        # numpy's nanargmax does not skip NaT
+        fill_value = _datetime_fill_value(a.dtype, largest=False)
         return _nan_argminmax_object("argmax", fill_value, a, axis=axis)
 
     return nputils.nanargmax(a, axis=axis)
