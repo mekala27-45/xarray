@@ -132,6 +132,9 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- Rolling ``mean`` of ``timedelta64`` and ``datetime64`` data no longer raises
+  and returns the input dtype, like :py:meth:`DataArray.mean` (:issue:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

@@ -651,6 +651,29 @@ class TestDataArrayRolling:
         result = bool_raster.rolling(x=3, center=True).mean()
         assert_allclose(result, expected)
 
+    @pytest.mark.parametrize("center", (True, False))
+    @pytest.mark.parametrize("min_periods", (None, 1))
+    @pytest.mark.parametrize("kind", ("datetime", "timedelta"))
+    def test_rolling_mean_datetime_like(
+        self, center, min_periods, kind, compute_backend
+    ) -> None:
+        # multiples of 6, so the means are whole days
+        days = np.array([0, 6, np.nan, 18, 24, 42])
+
+        def from_days(values):
+            deltas = pd.to_timedelta(values, unit="D")
+            if kind == "datetime":
+                return (pd.Timestamp("2000-01-01") + deltas).to_numpy("M8[ns]")
+            return deltas.to_numpy("m8[ns]")
+
+        da = DataArray(from_days(days), dims="x", attrs={"units": "days"})
+        actual = da.rolling(x=3, center=center, min_periods=min_periods).mean()
+
+        numeric = DataArray(days, dims="x", attrs={"units": "days"})
+        expected = numeric.rolling(x=3, center=center, min_periods=min_periods).mean()
+        expected = expected.copy(data=from_days(expected.values))
+        assert_identical(actual, expected)
+
     @pytest.mark.parametrize(
         "name", ("sum", "mean", "std", "var", "min", "max", "median")
     )

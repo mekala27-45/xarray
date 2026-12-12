@@ -811,6 +811,11 @@ class DataArrayRolling(Rolling["DataArray"]):
                 **kwargs,
             )
 
+        if rolling_agg_func is Rolling._mean and dtype.kind in "mM":
+            # _mean can't sum datetimes, and divides timedeltas to floats.
+            # duck_array_ops.mean handles both and keeps their dtype.
+            return self.reduce(duck_array_ops.mean, keep_attrs=keep_attrs, **kwargs)
+
         xp = duck_array_ops.get_array_namespace(self.obj.data)
         if (
             OPTIONS["use_numbagg"]
