@@ -123,6 +123,11 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- Decoding a variable with an ``_Unsigned`` attribute now also masks values
+  that match ``missing_value``. Before, only ``_FillValue`` was converted to
+  the decoded signed or unsigned type, so ``missing_value`` never matched
+  (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

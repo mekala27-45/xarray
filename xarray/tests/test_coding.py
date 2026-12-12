@@ -254,3 +254,38 @@ def test_decode_signed_from_unsigned(bits) -> None:
     decoded = coder.decode(encoded)
     assert decoded.dtype == signed_dtype
     assert decoded.values == original_values
+
+
+@pytest.mark.parametrize("fill_attr", ["_FillValue", "missing_value"])
+@pytest.mark.parametrize(
+    "unsigned, encoded_values, fill_value, expected",
+    [
+        ("true", np.array([0, -1, -128], dtype="i1"), np.int8(-1), [0, np.nan, 128]),
+        (
+            "false",
+            np.array([0, 255, 128], dtype="u1"),
+            np.uint8(255),
+            [0, np.nan, -128],
+        ),
+    ],
+)
+def test_decode_unsigned_masks_fill_attribute(
+    fill_attr, unsigned, encoded_values, fill_value, expected
+) -> None:
+    # missing_value is stored in the on-disk type, just like _FillValue
+    encoded = xr.Variable(
+        ("x",), encoded_values, attrs={"_Unsigned": unsigned, fill_attr: fill_value}
+    )
+    decoded = variables.CFMaskCoder().decode(encoded)
+    np.testing.assert_array_equal(decoded.values, expected)
+
+
+def test_decode_unsigned_masks_fill_value_and_missing_value() -> None:
+    encoded = xr.Variable(
+        ("x",),
+        np.array([0, -1, -2, 3], dtype="i1"),
+        attrs={"_Unsigned": "true", "_FillValue": np.int8(-1), "missing_value": [-2]},
+    )
+    with pytest.warns(variables.SerializationWarning, match="multiple fill values"):
+        decoded = variables.CFMaskCoder().decode(encoded)
+    np.testing.assert_array_equal(decoded.values, [0, np.nan, np.nan, 3])

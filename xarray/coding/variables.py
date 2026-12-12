@@ -220,32 +220,37 @@ def _check_fill_values(
     return raw_fill_dict, encoded_fill_values
 
 
+def _reinterpret_fill_values(
+    encoded_fill_values: set, from_dtype: np.dtype, to_dtype: np.dtype
+) -> None:
+    # _FillValue and missing_value are both stored in the on-disk type, so
+    # reinterpret all of them in the decoded type. Use view to prevent OverflowError.
+    new_fills = {
+        np.array(fv, dtype=from_dtype).view(to_dtype).item()
+        for fv in encoded_fill_values
+    }
+    encoded_fill_values.clear()
+    encoded_fill_values.update(new_fills)
+
+
 def _convert_unsigned_fill_value(
     name: T_Name,
     data: Any,
     unsigned: str,
-    raw_fill_value: Any,
     encoded_fill_values: set,
 ) -> Any:
     if data.dtype.kind == "i":
         if unsigned == "true":
             unsigned_dtype = np.dtype(f"u{data.dtype.itemsize}")
             transform = partial(np.asarray, dtype=unsigned_dtype)
-            if raw_fill_value is not None:
-                new_fill = np.array(raw_fill_value, dtype=data.dtype)
-                encoded_fill_values.remove(raw_fill_value)
-                # use view here to prevent OverflowError
-                encoded_fill_values.add(new_fill.view(unsigned_dtype).item())
+            _reinterpret_fill_values(encoded_fill_values, data.dtype, unsigned_dtype)
             data = lazy_elemwise_func(data, transform, unsigned_dtype)
     elif data.dtype.kind == "u":
         if unsigned == "false":
             signed_dtype = np.dtype(f"i{data.dtype.itemsize}")
             transform = partial(np.asarray, dtype=signed_dtype)
+            _reinterpret_fill_values(encoded_fill_values, data.dtype, signed_dtype)
             data = lazy_elemwise_func(data, transform, signed_dtype)
-            if raw_fill_value is not None:
-                new_fill = signed_dtype.type(raw_fill_value)
-                encoded_fill_values.remove(raw_fill_value)
-                encoded_fill_values.add(new_fill)
     else:
         emit_user_level_warning(
             f"variable {name!r} has _Unsigned attribute but is not "
@@ -409,7 +414,6 @@ class CFMaskCoder(VariableCoder):
                 name,
                 data,
                 unsigned,
-                raw_fill_dict.get("_FillValue"),
                 encoded_fill_values,
             )
 
