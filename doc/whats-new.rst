@@ -113,6 +113,11 @@ Bug Fixes
   results are now variable-width ``StringDType`` strings (objects for bytes),
   and the computed dtype matches the dtype of the dask array (:pull:`12003`).
   By `Michael Niklas <https://github.com/headtr1ck>`_.
+- :py:meth:`DataArray.cumsum` and :py:meth:`Dataset.cumsum` with ``skipna=True``
+  now skip ``NaT`` in ``timedelta64`` data, like ``sum(skipna=True)`` and
+  ``cumulative(...).sum(skipna=True)``, instead of returning ``NaT`` for every
+  value after the first ``NaT`` (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

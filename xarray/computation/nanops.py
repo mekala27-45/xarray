@@ -187,6 +187,9 @@ def nanprod(a, axis=None, dtype=None, out=None, min_count=None):
 
 
 def nancumsum(a, axis=None, dtype=None, out=None):
+    if a.dtype.kind == "m":
+        # numpy's nancumsum only skips NaN, so treat NaT as zero here
+        a = fillna(a, 0)
     return nputils.nancumsum(a, axis=axis, dtype=dtype)
 
 

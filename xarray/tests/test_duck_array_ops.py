@@ -311,6 +311,19 @@ def test_cumsum_2d():
     assert_array_equal(inputs, actual)
 
 
+def test_cumsum_timedelta_skipna():
+    inputs = np.array([[1, "NaT", 2], ["NaT", 3, 4]], dtype="timedelta64[D]")
+
+    expected = np.array([[1, 1, 3], [0, 3, 7]], dtype="timedelta64[D]")
+    actual = duck_array_ops.cumsum(inputs, axis=1, skipna=True)
+    assert actual.dtype == inputs.dtype
+    assert_array_equal(expected, actual)
+
+    expected = np.array([[1, "NaT", "NaT"], ["NaT", "NaT", "NaT"]], dtype="m8[D]")
+    actual = duck_array_ops.cumsum(inputs, axis=1, skipna=False)
+    assert_array_equal(expected, actual)
+
+
 def test_cumprod_2d():
     inputs = np.array([[1, 2], [3, 4]])
 
