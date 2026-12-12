@@ -132,6 +132,15 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- :py:meth:`~core.groupby.DataArrayGroupBy.cumsum`,
+  :py:meth:`~core.groupby.DataArrayGroupBy.cumprod`,
+  :py:meth:`~core.groupby.DatasetGroupBy.cumsum` and
+  :py:meth:`~core.groupby.DatasetGroupBy.cumprod` no longer raise without flox
+  when some elements are in no group, e.g. a missing label or a value outside of
+  all bins with ``groupby_bins``. These elements are now returned as missing
+  values. Grouping by a multi-dimensional variable no longer raises either
+  (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

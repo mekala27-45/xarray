@@ -5105,7 +5105,7 @@ class DatasetGroupByAggregations:
                 keep_attrs=keep_attrs,
                 **kwargs,
             )
-            return out.assign_coords(self._obj.coords)
+            return self._finalize_scan(out)
 
     def cumprod(
         self,
@@ -5213,7 +5213,7 @@ class DatasetGroupByAggregations:
             keep_attrs=keep_attrs,
             **kwargs,
         )
-        return out.assign_coords(self._obj.coords)
+        return self._finalize_scan(out)
 
 
 class DatasetResampleAggregations:
@@ -6654,7 +6654,7 @@ class DatasetResampleAggregations:
                 keep_attrs=keep_attrs,
                 **kwargs,
             )
-            return out.assign_coords(self._obj.coords)
+            return self._finalize_scan(out)
 
     def cumprod(
         self,
@@ -6762,7 +6762,7 @@ class DatasetResampleAggregations:
             keep_attrs=keep_attrs,
             **kwargs,
         )
-        return out.assign_coords(self._obj.coords)
+        return self._finalize_scan(out)
 
 
 class DataArrayGroupByAggregations:
@@ -8093,7 +8093,7 @@ class DataArrayGroupByAggregations:
                 keep_attrs=keep_attrs,
                 **kwargs,
             )
-            return out.assign_coords(self._obj.coords)
+            return self._finalize_scan(out)
 
     def cumprod(
         self,
@@ -8193,7 +8193,7 @@ class DataArrayGroupByAggregations:
             keep_attrs=keep_attrs,
             **kwargs,
         )
-        return out.assign_coords(self._obj.coords)
+        return self._finalize_scan(out)
 
 
 class DataArrayResampleAggregations:
@@ -9524,7 +9524,7 @@ class DataArrayResampleAggregations:
                 keep_attrs=keep_attrs,
                 **kwargs,
             )
-            return out.assign_coords(self._obj.coords)
+            return self._finalize_scan(out)
 
     def cumprod(
         self,
@@ -9624,4 +9624,4 @@ class DataArrayResampleAggregations:
             keep_attrs=keep_attrs,
             **kwargs,
         )
-        return out.assign_coords(self._obj.coords)
+        return self._finalize_scan(out)

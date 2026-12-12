@@ -516,7 +516,7 @@ class GroupByAggregationGenerator(AggregationGenerator):
 
         if method.aggregation_type == "scan":
             # Scans retain dimensions.
-            out_finalized = "out.assign_coords(self._obj.coords)"
+            out_finalized = "self._finalize_scan(out)"
         else:
             out_finalized = "out"
 

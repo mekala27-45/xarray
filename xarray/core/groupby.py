@@ -1303,6 +1303,33 @@ class GroupBy[T_Xarray: (DataArray, Dataset)]:
 
         return result
 
+    def _finalize_scan(self, result: T_Xarray) -> T_Xarray:
+        """Restore the shape and coordinates of the grouped object after a scan.
+
+        Without flox, scans like ``cumsum`` go through ``reduce``, which drops
+        elements that are not in any group (a missing label, or a value outside
+        of all bins). Put these elements back as missing values, then restore
+        the coordinates of the original object.
+        """
+        obj = self._original_obj
+        dim = self._group_dim
+        if (
+            self.group1d is not None
+            and dim in result.dims
+            and dim in obj.dims
+            and result.sizes[dim] != obj.sizes[dim]
+        ):
+            (positions,) = np.nonzero(self.group1d.data != -1)
+            result = result.drop_vars(
+                [name for name, var in result.coords.items() if dim in var.dims]
+            )
+            result = (
+                result.assign_coords({dim: positions})
+                .reindex({dim: np.arange(obj.sizes[dim])})
+                .drop_vars(dim)
+            )
+        return result.assign_coords(obj.coords)
+
     def _flox_scan(
         self,
         dim: Dims,

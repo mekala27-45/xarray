@@ -2893,6 +2893,50 @@ def test_resample_scans(method: str, expected_array: list[float]) -> None:
     assert_identical(expected.foo, actual)
 
 
+@pytest.mark.parametrize(
+    "method, expected_labels, expected_bins",
+    [
+        ("cumsum", [1.0, np.nan, 4.0, 4.0, 9.0], [1.0, 3.0, 6.0, 4.0, np.nan]),
+        ("cumprod", [1.0, np.nan, 3.0, 4.0, 20.0], [1.0, 2.0, 6.0, 4.0, np.nan]),
+    ],
+)
+def test_groupby_scans_missing_groups(
+    method: str, expected_labels: list[float], expected_bins: list[float]
+) -> None:
+    # Elements that are in no group (a missing label, or a value outside of
+    # all bins) are returned as missing values instead of raising.
+    da = xr.DataArray(
+        [1.0, 2.0, 3.0, 4.0, 5.0],
+        dims="x",
+        coords={"x": [10, 20, 30, 40, 50], "lab": ("x", [0, np.nan, 0, 1, 1])},
+        name="foo",
+    )
+    with xr.set_options(use_flox=False):
+        actual = getattr(da.groupby("lab"), method)()
+        assert_identical(da.copy(data=expected_labels), actual)
+
+        actual_ds = getattr(da.to_dataset().groupby("lab"), method)()
+        assert_identical(da.copy(data=expected_labels).to_dataset(), actual_ds)
+
+        actual = getattr(da.groupby_bins("x", [0, 35, 45]), method)()
+        assert_identical(da.copy(data=expected_bins), actual)
+
+
+@pytest.mark.parametrize(
+    "method, expected_array",
+    [("cumsum", [[1.0, 2.0], [4.0, 6.0]]), ("cumprod", [[1.0, 2.0], [3.0, 8.0]])],
+)
+def test_groupby_scans_nd_group(method: str, expected_array: list) -> None:
+    da = xr.DataArray(
+        [[1.0, 2.0], [3.0, 4.0]],
+        dims=("x", "y"),
+        coords={"lab": (("x", "y"), [[0, 1], [0, 1]])},
+    )
+    with xr.set_options(use_flox=False):
+        actual = getattr(da.groupby("lab"), method)()
+    assert_identical(da.copy(data=expected_array), actual)
+
+
 def test_groupby_binary_op_regression() -> None:
     # regression test for #7797
     # monthly timeseries that should return "zero anomalies" everywhere
