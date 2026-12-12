@@ -103,6 +103,38 @@ def test_coarsen_coords(ds, use_dask):
     actual = da.coarsen(time=2).mean()
 
 
+@pytest.mark.parametrize(
+    "side, func, expected_times",
+    [
+        ("left", "min", ["2000-01-01T00:00", "2000-01-01T04:00"]),
+        ("left", "max", ["2000-01-01T03:00", "2000-01-01T05:00"]),
+        ("right", "min", ["2000-01-01T00:00", "2000-01-01T02:00"]),
+        ("right", "max", ["2000-01-01T01:00", "2000-01-01T05:00"]),
+    ],
+)
+@pytest.mark.parametrize("as_dataset", [False, True])
+@pytest.mark.parametrize("as_timedelta", [False, True])
+def test_coarsen_coords_pad_datetime(
+    side, func, expected_times, as_dataset, as_timedelta
+) -> None:
+    # the padding is NaT and must not end up in the coordinate
+    times = pd.date_range("2000-01-01", periods=6, freq="h")
+    expected_index = pd.to_datetime(expected_times)
+    if as_timedelta:
+        times = times - times[0]
+        expected_index = expected_index - pd.Timestamp("2000-01-01")
+    obj = DataArray(np.arange(6.0), dims="time", coords={"time": times})
+    if as_dataset:
+        obj = obj.to_dataset(name="v")
+
+    actual = obj.coarsen(time=4, boundary="pad", side=side, coord_func=func).mean()
+    expected = DataArray(
+        expected_index.values.astype(times.dtype), dims="time", name="time"
+    )
+    expected = expected.assign_coords(time=expected)
+    assert_identical(actual["time"], expected)
+
+
 @requires_cftime
 def test_coarsen_coords_cftime():
     times = xr.date_range("2000", periods=6, use_cftime=True)

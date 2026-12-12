@@ -29,6 +29,7 @@ except ImportError:
 if TYPE_CHECKING:
     from xarray.core.dataarray import DataArray
     from xarray.core.dataset import Dataset
+    from xarray.core.variable import Variable
 
     RollingKey = Any
 
@@ -1197,6 +1198,19 @@ class Coarsen[T_Xarray: (DataArray, Dataset)]:
 
         return keep_attrs
 
+    def _coarsen_coord(self, name: Hashable, var: Variable, keep_attrs) -> Variable:
+        func = self.coord_func[name]
+        if isinstance(func, str):
+            func = getattr(duck_array_ops, func, func)
+        kwargs: dict[str, Any] = {}
+        if var.dtype.kind in "mM" and func in (duck_array_ops.min, duck_array_ops.max):
+            # boundary="pad" fills with NaT, which min and max do not skip by
+            # default. Skip it, as is done for NaN in float coordinates.
+            kwargs["skipna"] = True
+        return var.coarsen(
+            self.windows, func, self.boundary, self.side, keep_attrs, **kwargs
+        )
+
     def __repr__(self) -> str:
         """Provide a nice str repr of our coarsen object."""
         attrs = ",".join(
@@ -1381,13 +1395,7 @@ class DataArrayCoarsen(Coarsen["DataArray"]):
                 if c == self.obj.name:
                     coords[c] = reduced
                 elif any(d in self.windows for d in v.dims):
-                    coords[c] = v.variable.coarsen(
-                        self.windows,
-                        self.coord_func[c],
-                        self.boundary,
-                        self.side,
-                        keep_attrs,
-                    )
+                    coords[c] = self._coarsen_coord(c, v.variable, keep_attrs)
                 else:
                     coords[c] = v
             return DataArray(
@@ -1475,13 +1483,7 @@ class DatasetCoarsen(Coarsen["Dataset"]):
             for c, v in self.obj.coords.items():
                 # variable.coarsen returns variables not containing the window dims
                 # unchanged (maybe removes attrs)
-                coords[c] = v.variable.coarsen(
-                    self.windows,
-                    self.coord_func[c],
-                    self.boundary,
-                    self.side,
-                    keep_attrs=keep_attrs,
-                )
+                coords[c] = self._coarsen_coord(c, v.variable, keep_attrs)
 
             return Dataset(reduced, coords=coords, attrs=attrs)
 

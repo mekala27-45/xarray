@@ -132,6 +132,11 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- :py:meth:`DataArray.coarsen` and :py:meth:`Dataset.coarsen` with
+  ``boundary="pad"`` and ``coord_func="min"`` or ``"max"`` no longer return
+  ``NaT`` for the padded window of a ``datetime64`` or ``timedelta64``
+  coordinate. The padding is skipped, as for float coordinates (:issue:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
