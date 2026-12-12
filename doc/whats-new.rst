@@ -40,6 +40,12 @@ Deprecations
 
 Bug Fixes
 ~~~~~~~~~
+- Rolling ``min``, ``max``, ``argmin`` and ``argmax`` of ``datetime64`` and
+  ``timedelta64`` data no longer raise ``ValueError`` or return an ``object``
+  array of integers, and keep the input dtype. With bottleneck installed, these
+  arrays now use the numpy path, as bottleneck returns ``float64`` for them
+  (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 - Fix rolling reductions raising ``ValueError: window not in valid range`` when
   numbagg is installed and the window is larger than the array; they now return
   NaN where the window is not filled, like the other backends

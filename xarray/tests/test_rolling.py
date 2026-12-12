@@ -395,6 +395,40 @@ class TestDataArrayRolling:
         assert_allclose(actual, expected)
         assert actual.sizes == expected.sizes
 
+    @pytest.mark.parametrize("center", (True, False))
+    @pytest.mark.parametrize("min_periods", (None, 1))
+    @pytest.mark.parametrize("name", ("min", "max", "argmin", "argmax"))
+    @pytest.mark.parametrize("kind", ("datetime", "timedelta"))
+    @pytest.mark.parametrize("unit", ("s", "ns"))
+    @pytest.mark.parametrize(
+        "days",
+        (
+            np.array([3.0, 6, 1, 5, 2, 4]),
+            np.array([3, np.nan, 1, 5, 2, np.nan, np.nan, np.nan, 4]),
+        ),
+    )
+    def test_rolling_reduce_datetime_like(
+        self, center, min_periods, name, kind, unit, days, compute_backend
+    ) -> None:
+        def from_days(values):
+            deltas = pd.to_timedelta(values, unit="D")
+            if kind == "datetime":
+                return (pd.Timestamp("2000-01-01") + deltas).to_numpy(f"M8[{unit}]")
+            return deltas.to_numpy(f"m8[{unit}]")
+
+        da = DataArray(from_days(days), dims="time")
+        rolling_obj = da.rolling(time=3, center=center, min_periods=min_periods)
+        actual = getattr(rolling_obj, name)()
+
+        numeric = DataArray(days, dims="time")
+        expected = getattr(
+            numeric.rolling(time=3, center=center, min_periods=min_periods), name
+        )()
+        if name in ("min", "max"):
+            expected = expected.copy(data=from_days(expected.values))
+        assert_identical(actual, expected)
+        assert actual.dtype == expected.dtype
+
     def test_rolling_count_correct(self, compute_backend) -> None:
         da = DataArray([0, np.nan, 1, 2, np.nan, 3, 4, 5, np.nan, 6, 7], dims="time")
 

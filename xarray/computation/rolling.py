@@ -850,6 +850,8 @@ class DataArrayRolling(Rolling["DataArray"]):
                 not is_duck_dask_array(self.obj.data)
                 or module_available("dask", "2024.11.0")
             )
+            # bottleneck returns float64 for datetime and timedelta arrays
+            and dtype.kind not in "mM"
             and self.ndim == 1
             and xp is np
             # bottleneck refuses windows larger than the array
@@ -863,7 +865,13 @@ class DataArrayRolling(Rolling["DataArray"]):
             return rolling_agg_func(self, keep_attrs=self._get_keep_attrs(keep_attrs))
 
         if fillna is not None:
-            if fillna is dtypes.INF:
+            if (fillna is dtypes.INF or fillna is dtypes.NINF) and dtype.kind in "mM":
+                # use the largest or smallest datetime or timedelta, as there is
+                # no infinity for these dtypes. The smallest int64 is NaT.
+                int_info = np.iinfo(np.int64)
+                extreme = int_info.max if fillna is dtypes.INF else int_info.min + 1
+                fillna = np.int64(extreme).view(dtype)
+            elif fillna is dtypes.INF:
                 fillna = dtypes.get_pos_infinity(self.obj.dtype, max_for_int=True)
             elif fillna is dtypes.NINF:
                 fillna = dtypes.get_neg_infinity(self.obj.dtype, min_for_int=True)
