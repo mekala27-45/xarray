@@ -419,10 +419,12 @@ class CFMaskCoder(VariableCoder):
             # in case of packed data we have to decode into float
             # in any case
             if "scale_factor" in attrs or "add_offset" in attrs:
-                dtype, decoded_fill_value = (
-                    _choose_float_dtype(data.dtype, attrs),
-                    np.nan,
-                )
+                dtype = _choose_float_dtype(data.dtype, attrs)
+                if not np.issubdtype(dtype, np.floating):
+                    # an integer scale_factor gives an integer dtype,
+                    # which cannot hold NaN, so promote to a float
+                    dtype = np.promote_types(dtype, np.float32)
+                decoded_fill_value = np.nan
             else:
                 # in case of no-packing special case DateTime/Timedelta to properly
                 # handle NaT, we need to check if time-like will be decoded

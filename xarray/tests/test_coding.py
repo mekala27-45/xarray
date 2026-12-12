@@ -89,6 +89,24 @@ def test_decode_cf_packed_fill_value(
         assert isinstance(actual.a.data, dask_array_type)
 
 
+@pytest.mark.parametrize(
+    ("scale_factor", "decoded_dtype"),
+    [(np.int16(10), "float32"), (np.int32(10), "float64"), (10, "float64")],
+)
+@pytest.mark.parametrize("attribute", ["_FillValue", "missing_value"])
+def test_decode_cf_integer_scale_factor_fill_value(
+    scale_factor, decoded_dtype: str, attribute: str
+) -> None:
+    data = np.array([1, -1, 3], dtype="int16")
+    attrs = {attribute: np.int16(-1), "scale_factor": scale_factor}
+    original = xr.Dataset({"a": ("x", data, attrs)})
+
+    actual = xr.decode_cf(original)
+
+    expected = xr.Dataset({"a": ("x", np.array([10, np.nan, 30], dtype=decoded_dtype))})
+    assert_identical(actual, expected)
+
+
 @pytest.mark.parametrize("dtype", ["float16", "float32"])
 def test_decode_cf_out_of_range_floating_fill_value(dtype: str) -> None:
     original = xr.Dataset(

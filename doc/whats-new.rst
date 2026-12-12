@@ -119,6 +119,11 @@ Bug Fixes
   the data, so e.g. a weighted ``mean`` is the unweighted mean (:issue:`6952`,
   :pull:`11890`).
   By `Oke Iyanuoluwa <https://github.com/Iyanuoluwa007>`_.
+- :py:func:`decode_cf` no longer raises ``ValueError: cannot convert float NaN
+  to integer`` for packed variables with an integer ``scale_factor`` and a
+  ``_FillValue`` or ``missing_value``. Such variables now decode to a float
+  dtype with ``NaN`` for the missing values (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
