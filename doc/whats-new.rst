@@ -113,6 +113,10 @@ Bug Fixes
   results are now variable-width ``StringDType`` strings (objects for bytes),
   and the computed dtype matches the dtype of the dask array (:pull:`12003`).
   By `Michael Niklas <https://github.com/headtr1ck>`_.
+- :py:meth:`DataArray.idxmin`, :py:meth:`DataArray.idxmax`, :py:meth:`Dataset.idxmin`
+  and :py:meth:`Dataset.idxmax` with ``skipna=True`` no longer raise a
+  ``DTypePromotionError`` on ``datetime64`` data (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

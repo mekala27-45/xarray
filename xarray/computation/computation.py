@@ -1026,7 +1026,10 @@ def _calc_idxminmax(
     if skipna or (skipna is None and array.dtype.kind in na_dtypes):
         # Need to skip NaN values since argmin and argmax can't handle them
         allna = array.isnull().all(dim)
-        array = array.where(~allna, 0)
+        # An integer 0 cannot be combined with datetime64 data, so use a zero
+        # of the array's own dtype for datetime-like data.
+        zero = np.zeros((), dtype=array.dtype) if array.dtype.kind in "mM" else 0
+        array = array.where(~allna, zero)
 
     if keep_attrs is None:
         keep_attrs = _get_keep_attrs(default=True)

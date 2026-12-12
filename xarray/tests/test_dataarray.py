@@ -8456,3 +8456,24 @@ def test_idxminmax_all_nan_slice_fills_labels(func: str) -> None:
     result = getattr(array, func)()
     assert result.dtype == np.float64
     assert np.isnan(result)
+
+
+@pytest.mark.parametrize(
+    "dtype", ["datetime64[ns]", "datetime64[s]", "timedelta64[ns]"]
+)
+def test_idxminmax_skipna_datetime(dtype: str) -> None:
+    # skipna=True used to fail on datetime64 data with a DTypePromotionError
+    nat = np.iinfo(np.int64).min
+    values = np.array([[nat, nat, nat], [3, 1, 2]], dtype=np.int64).view(dtype)
+    array = xr.DataArray(
+        values, dims=["y", "x"], coords={"y": [0, 1], "x": [10, 20, 30]}
+    )
+
+    expected_min = xr.DataArray([np.nan, 20.0], dims="y", coords={"y": [0, 1]})
+    expected_max = xr.DataArray([np.nan, 10.0], dims="y", coords={"y": [0, 1]})
+    assert_identical(array.idxmin("x", skipna=True), expected_min.rename("x"))
+    assert_identical(array.idxmax("x", skipna=True), expected_max.rename("x"))
+
+    row = array.isel(y=1, drop=True)
+    assert row.idxmin(skipna=True).item() == 20
+    assert row.idxmax(skipna=True).item() == 10
