@@ -228,6 +228,27 @@ def test_scaling_offset_as_list(scale_factor, add_offset) -> None:
     assert_allclose(original, roundtripped)
 
 
+@pytest.mark.parametrize("dtype", ["f4", "f8"])
+@pytest.mark.parametrize("container", [list, np.array])
+def test_scaling_length_one_scale_factor_dtype(dtype: str, container) -> None:
+    # a length-1 scale_factor must give the same float dtype as a scalar one
+    dt = np.dtype(dtype)
+    scale_factor = container([dt.type(0.5)])
+    coder = variables.CFScaleOffsetCoder()
+
+    encoded = xr.Variable(
+        ("x",), np.array([0, 1, 2], dtype="i2"), attrs={"scale_factor": scale_factor}
+    )
+    decoded = coder.decode(encoded)
+    assert decoded.dtype == dt
+    np.testing.assert_array_equal(decoded.values, np.array([0, 0.5, 1], dtype=dt))
+
+    original = xr.Variable(
+        ("x",), np.arange(3, dtype=dt), encoding={"scale_factor": scale_factor}
+    )
+    assert coder.encode(original).dtype == dt
+
+
 @pytest.mark.parametrize("bits", [1, 2, 4, 8])
 def test_decode_unsigned_from_signed(bits) -> None:
     unsigned_dtype = np.dtype(f"u{bits}")

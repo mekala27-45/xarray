@@ -469,11 +469,12 @@ def _choose_float_dtype(
     add_offset = mapping.get("add_offset")
     if scale_factor is not None or add_offset is not None:
         # get the type from scale_factor/add_offset to determine
-        # the needed floating point type
+        # the needed floating point type. Use np.asarray so that a length-1
+        # list or array gives the dtype of its element, like a scalar.
         if scale_factor is not None:
-            scale_type = np.dtype(type(scale_factor))
+            scale_type = np.asarray(scale_factor).dtype
         if add_offset is not None:
-            offset_type = np.dtype(type(add_offset))
+            offset_type = np.asarray(add_offset).dtype
         # CF conforming, both scale_factor and add-offset are given and
         # of same floating point type (float32/64)
         if (

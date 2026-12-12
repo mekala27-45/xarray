@@ -119,6 +119,11 @@ Bug Fixes
   the data, so e.g. a weighted ``mean`` is the unweighted mean (:issue:`6952`,
   :pull:`11890`).
   By `Oke Iyanuoluwa <https://github.com/Iyanuoluwa007>`_.
+- Decoding a variable whose ``scale_factor`` or ``add_offset`` is a length-1
+  list or array now gives the same float dtype as a scalar attribute, instead
+  of an ``object`` array. Encoding such a variable to an integer dtype no
+  longer raises a ``TypeError`` (:issue:`xxxx`, :pull:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
