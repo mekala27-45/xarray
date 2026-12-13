@@ -132,6 +132,12 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- :py:meth:`DataArray.integrate`, :py:meth:`Dataset.integrate` and their
+  ``cumulative_integrate`` versions now work on ``timedelta64`` data, instead of
+  raising an ``AttributeError`` about ``get_axis_num``. Integrating
+  ``datetime64`` or cftime data now raises a clear ``TypeError``
+  (:issue:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

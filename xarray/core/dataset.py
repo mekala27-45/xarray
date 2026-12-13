@@ -9050,8 +9050,17 @@ class Dataset(
                     coord_names.add(k)
             elif k in self.data_vars and dim in v.dims:
                 coord_data = to_like_array(coord_var.data, like=v.data)
-                if _contains_datetime_like_objects(v):
-                    v = datetime_to_numeric(v, datetime_unit=datetime_unit)
+                if v.dtype.kind == "m":
+                    # use a zero offset so the values keep their magnitude
+                    unit, _ = np.datetime_data(v.dtype)
+                    v = v._to_numeric(
+                        offset=np.timedelta64(0, unit), datetime_unit=datetime_unit
+                    )
+                elif _contains_datetime_like_objects(v):
+                    raise TypeError(
+                        "Cannot integrate datetime data. Subtract a reference"
+                        " time first to integrate timedelta values instead."
+                    )
                 if cumulative:
                     integ = duck_array_ops.cumulative_trapezoid(
                         v.data, coord_data, axis=v.get_axis_num(dim)

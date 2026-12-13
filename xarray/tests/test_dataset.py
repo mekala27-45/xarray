@@ -8865,6 +8865,44 @@ def test_trapezoid_datetime(use_dask, use_cftime) -> None:
     assert_allclose(actual, actual2 / 24.0)
 
 
+def test_integrate_timedelta_data() -> None:
+    x = [0.0, 1.0, 3.0]
+    values = [5, 6, 8]
+    da = xr.DataArray(
+        np.array(values, dtype="timedelta64[s]"), dims="x", coords={"x": x}
+    )
+
+    actual = da.integrate("x")
+    assert_allclose(actual, xr.DataArray(trapezoid(values, x)))
+    assert_equal(actual, da.to_dataset(name="a").integrate("x")["a"])
+
+    actual = da.cumulative_integrate("x")
+    expected = xr.DataArray([0.0, 5.5, 19.5], dims="x", coords={"x": x})
+    assert_allclose(actual, expected)
+
+    # with a datetime coordinate the data use the same unit
+    time = np.array(["2000-01-01", "2000-01-02", "2000-01-04"], dtype="datetime64[ns]")
+    da = xr.DataArray(
+        np.array(values, dtype="timedelta64[D]").astype("timedelta64[ns]"),
+        dims="time",
+        coords={"time": time},
+    )
+    actual = da.integrate("time", datetime_unit="D")
+    assert_allclose(actual, xr.DataArray(trapezoid(values, [0, 1, 3])))
+
+
+def test_integrate_datetime_data_raises() -> None:
+    da = xr.DataArray(
+        np.array(["2000-01-01", "2000-01-02"], dtype="datetime64[ns]"),
+        dims="x",
+        coords={"x": [0, 1]},
+    )
+    with pytest.raises(TypeError, match="Cannot integrate datetime data"):
+        da.integrate("x")
+    with pytest.raises(TypeError, match="Cannot integrate datetime data"):
+        da.cumulative_integrate("x")
+
+
 def test_no_dict() -> None:
     d = Dataset()
     with pytest.raises(AttributeError):
