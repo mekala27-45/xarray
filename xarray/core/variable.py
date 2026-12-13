@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import itertools
 import math
-import numbers
 import warnings
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from functools import partial
@@ -1505,17 +1504,17 @@ class Variable(
         pad_option: Mapping[Any, int | float | tuple[int, int] | tuple[float, float]],
         fill_with_shape=False,
     ):
-        # change number values to a tuple of two of those values
-        for k, v in pad_option.items():
-            if isinstance(v, numbers.Number):
-                pad_option[k] = (v, v)
+        # change scalar values (numbers, datetimes, timedeltas, ...) to a tuple
+        # of two of those values, without modifying the caller's mapping
+        pairs: dict[Any, Any] = {
+            k: (v, v) if utils.is_scalar(v) else v for k, v in pad_option.items()
+        }
 
         if fill_with_shape:
             return [
-                pad_option.get(d, (n, n))
-                for d, n in zip(self.dims, self.shape, strict=True)
+                pairs.get(d, (n, n)) for d, n in zip(self.dims, self.shape, strict=True)
             ]
-        return [pad_option.get(d, (0, 0)) for d in self.dims]
+        return [pairs.get(d, (0, 0)) for d in self.dims]
 
     def pad(
         self,

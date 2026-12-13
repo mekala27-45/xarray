@@ -122,6 +122,13 @@ Bug Fixes
   results are now variable-width ``StringDType`` strings (objects for bytes),
   and the computed dtype matches the dtype of the dask array (:pull:`12003`).
   By `Michael Niklas <https://github.com/headtr1ck>`_.
+- :py:meth:`Variable.pad`, :py:meth:`DataArray.pad` and :py:meth:`Dataset.pad`
+  with a ``constant_values`` mapping now apply a ``datetime64`` or
+  ``timedelta64`` scalar to both sides of the dimension it names, like a number,
+  instead of using the scalars of all dimensions as the before and after values
+  of every dimension. The mappings passed to ``pad`` are no longer modified in
+  place (:issue:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 - :py:meth:`DataArray.weighted` and :py:meth:`Dataset.weighted` now warn when
   ``weights`` share no dimension with the weighted object, which usually means
   that a dimension name is misspelled. The weights are then broadcast against

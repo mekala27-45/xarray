@@ -1222,6 +1222,37 @@ class TestVariable(VariableSubclassobjects):
         assert v.dtype == np.dtype(f"timedelta64[{unit}]")
         assert v.values == np.timedelta64(10**9, "ns")
 
+    @pytest.mark.parametrize(
+        "data, before, after",
+        [
+            (
+                pd.date_range("2000-01-01", periods=6).values.reshape(2, 3),
+                np.datetime64("1999-01-01"),
+                np.datetime64("2001-01-01"),
+            ),
+            (
+                np.arange(6).astype("timedelta64[s]").reshape(2, 3),
+                np.timedelta64(-5, "s"),
+                np.timedelta64(9, "s"),
+            ),
+        ],
+    )
+    def test_pad_constant_values_mapping_of_time_scalars(self, data, before, after):
+        # a scalar in a constant_values mapping applies to both sides of that
+        # dimension only, also for datetime64 and timedelta64 scalars
+        v = Variable(("x", "y"), data)
+        constant_values = {"x": before, "y": after}
+
+        actual = v.pad(x=1, y=(2, 1), constant_values=constant_values)
+        expected = np.pad(
+            np.pad(data, ((1, 1), (0, 0)), constant_values=before),
+            ((0, 0), (2, 1)),
+            constant_values=after,
+        )
+        assert_array_equal(actual, expected)
+        # the mapping passed in is left unchanged
+        assert constant_values == {"x": before, "y": after}
+
     def test_equals_and_identical(self):
         d = np.random.rand(10, 3)
         d[0, 0] = np.nan
