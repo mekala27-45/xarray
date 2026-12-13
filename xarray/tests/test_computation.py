@@ -2654,6 +2654,13 @@ def test_where_attrs() -> None:
             id="timedelta",
         ),
         pytest.param(
+            # A non-ns timedelta coordinate is converted to `ns`, like datetimes.
+            xr.DataArray(np.array([1, 2, 3], dtype="timedelta64[us]"), dims="x"),
+            xr.DataArray([0, 1], dims="degree", coords={"degree": [0, 1]}),
+            xr.DataArray([1000.0, 2000.0, 3000.0], dims="x"),
+            id="timedelta-non-ns",
+        ),
+        pytest.param(
             xr.DataArray([1, 2, 3], dims="x"),
             xr.DataArray(
                 [2, 3, 4],
@@ -2739,6 +2746,23 @@ def test_polyval_degree_dim_checks() -> None:
         xr.polyval(x, coeffs.drop_vars("degree"))
     with pytest.raises(ValueError):
         xr.polyval(x, coeffs.assign_coords(degree=coeffs.degree.astype(float)))
+
+
+@pytest.mark.parametrize("unit", ["s", "ms", "us"])
+def test_polyfit_polyval_timedelta_non_ns(unit: str) -> None:
+    # The fit of a timedelta coordinate must not depend on its unit, so that
+    # coefficients can be evaluated on a coordinate with another unit.
+    days = np.array([0, 1, 2, 3])
+    y = xr.DataArray(2.0 * days + 1.0, dims="x")
+    x_ns = (days * np.timedelta64(1, "D")).astype("timedelta64[ns]")
+    x_unit = x_ns.astype(f"timedelta64[{unit}]")
+
+    expected = y.assign_coords(x=x_ns).polyfit("x", deg=1).polyfit_coefficients
+    actual = y.assign_coords(x=x_unit).polyfit("x", deg=1).polyfit_coefficients
+    xr.testing.assert_allclose(actual, expected)
+
+    evaluated = xr.polyval(xr.DataArray(x_ns, dims="x"), actual)
+    np.testing.assert_allclose(evaluated.values, y.values)
 
 
 def test_polyval_timedelta_nat() -> None:

@@ -970,9 +970,13 @@ def _ensure_numeric(data: Dataset | DataArray) -> Dataset | DataArray:
                 data=datetime_to_numeric(x.data, offset=offset, datetime_unit="ns"),
             )
         elif x.dtype.kind == "m":
-            # timedeltas: a plain astype(float) maps NaT to a large sentinel value
-            # (e.g. -1.8e19) instead of NaN, so mask those positions back to NaN.
-            return duck_array_ops.astype(x, dtype=float).where(x.notnull())
+            # timedeltas: convert to ns like datetimes, so that the result does
+            # not depend on the unit of the input. NaT becomes NaN.
+            return x.copy(
+                data=datetime_to_numeric(
+                    x.data, offset=np.timedelta64(0, "ns"), datetime_unit="ns"
+                ),
+            )
         return x
 
     if isinstance(data, Dataset):

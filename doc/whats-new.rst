@@ -132,6 +132,12 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- :py:meth:`DataArray.polyfit`, :py:meth:`Dataset.polyfit` and
+  :py:func:`polyval` now convert ``timedelta64`` coordinates to nanoseconds,
+  like ``datetime64`` coordinates. Before, the coefficients depended on the
+  unit of the coordinate, so evaluating them on a coordinate with another
+  unit gave wrong values (:issue:`xxxx`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
