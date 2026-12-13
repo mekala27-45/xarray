@@ -6190,7 +6190,8 @@ class DataArray(
             dimension.
             ``(constant,)`` or ``constant`` is a shortcut for ``before = after = constant`` for
             all dimensions.
-            Default is ``None``, pads with ``np.nan``.
+            Default is ``None``, pads with ``np.nan``. Dimensions that a mapping
+            does not name are padded with this default.
         end_values : scalar, tuple or mapping of Hashable to tuple, default: 0
             Used in 'linear_ramp'.  The values used for the ending value of the
             linear_ramp and that will form the edge of the padded array.

@@ -1006,6 +1006,21 @@ class VariableSubclassobjects(NamedArraySubclassobjects, ABC):
         )
         assert_array_equal(actual, expected)
 
+    def test_pad_constant_values_partial_mapping(self):
+        # padded dimensions missing from a constant_values mapping get the
+        # default fill value, as when constant_values is not given at all
+        data = np.arange(4 * 3 * 2).reshape(4, 3, 2)
+        v = self.cls(["x", "y", "z"], data)
+
+        actual = v.pad(x=1, z=(2, 0), constant_values={"x": 7})
+        expected = np.pad(
+            np.pad(data.astype(float), ((1, 1), (0, 0), (0, 0)), constant_values=7),
+            ((0, 0), (0, 0), (2, 0)),
+            constant_values=np.nan,
+        )
+        assert_array_equal(actual, expected)
+        assert isinstance(actual._data, type(v._data))
+
     @pytest.mark.parametrize(
         ["keep_attrs", "attrs", "expected"],
         [
@@ -2772,6 +2787,10 @@ class TestIndexVariable(VariableSubclassobjects):
     @pytest.mark.skip
     def test_pad_constant_values(self, xr_arg, np_arg):
         super().test_pad_constant_values(xr_arg, np_arg)
+
+    @pytest.mark.skip
+    def test_pad_constant_values_partial_mapping(self):
+        super().test_pad_constant_values_partial_mapping()
 
     @pytest.mark.skip
     def test_rolling_window(self):

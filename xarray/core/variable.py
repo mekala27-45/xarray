@@ -1545,7 +1545,8 @@ class Variable(
             values at edge of each axis used to calculate the statistic value.
         constant_values : scalar, tuple or mapping of hashable to scalar or tuple
             Used in 'constant'.  The values to set the padded values for each
-            axis.
+            axis. Dimensions that a mapping does not name are padded with the
+            default fill value.
         end_values : scalar, tuple or mapping of hashable to tuple
             Used in 'linear_ramp'.  The values used for the ending value of the
             linear_ramp and that will form the edge of the padded array.
@@ -1575,6 +1576,18 @@ class Variable(
             dtype, constant_values = dtypes.maybe_promote(self.dtype)
         else:
             dtype = self.dtype
+
+        # padded dimensions missing from a constant_values mapping get the
+        # default fill value instead of 0
+        if mode == "constant" and isinstance(constant_values, dict):
+            missing = [
+                d for d in self.dims if d in pad_width and d not in constant_values
+            ]
+            if missing:
+                dtype, fill_value = dtypes.maybe_promote(self.dtype)
+                constant_values = (
+                    dict.fromkeys(missing, (fill_value, fill_value)) | constant_values
+                )
 
         # create pad_options_kwargs, numpy requires only relevant kwargs to be nonempty
         if isinstance(stat_length, dict):

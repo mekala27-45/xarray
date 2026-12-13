@@ -9531,7 +9531,8 @@ class Dataset(
             dimension.
             ``(constant,)`` or ``constant`` is a shortcut for ``before = after = constant`` for
             all dimensions.
-            Default is ``None``, pads with ``np.nan``.
+            Default is ``None``, pads with ``np.nan``. Data variables and
+            dimensions that a mapping does not name are padded with this default.
         end_values : scalar, tuple or mapping of hashable to tuple, default: None
             Used in 'linear_ramp'.  The values used for the ending value of the
             linear_ramp and that will form the edge of the padded array.
@@ -9625,7 +9626,8 @@ class Dataset(
                             k: v for k, v in constant_values.items() if k in var.dims
                         }
                     else:
-                        filtered_constant_values = 0  # TODO: https://github.com/pydata/xarray/pull/9353#discussion_r1724018352
+                        # not named in the mapping: use the default fill value
+                        filtered_constant_values = None
                 else:
                     filtered_constant_values = constant_values
                 variables[name] = var.pad(

@@ -132,6 +132,11 @@ Bug Fixes
   datetime coordinate is used on an axis or as ``hue``
   (:issue:`7593`, :pull:`12025`).
   By `MSedgeMC <https://github.com/MSedgeMC>`_.
+- :py:meth:`Dataset.pad`, :py:meth:`DataArray.pad` and :py:meth:`Variable.pad`
+  with a ``constant_values`` mapping now pad the data variables and dimensions
+  that the mapping does not name with the default fill value (``np.nan``),
+  as documented, instead of ``0`` (:issue:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

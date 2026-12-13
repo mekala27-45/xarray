@@ -8218,7 +8218,7 @@ class TestDataset:
                         )
                     else:
                         self._test_data_var_interior(
-                            ds[data_var_name], data_var, padded_dim_name, 0
+                            ds[data_var_name], data_var, padded_dim_name, np.nan
                         )
                 elif constant_values:
                     self._test_data_var_interior(
@@ -8230,6 +8230,39 @@ class TestDataset:
                     )
             else:
                 assert_array_equal(data_var, ds[data_var_name])
+
+    def test_pad_constant_values_partial_mapping(self) -> None:
+        # variables and dimensions missing from a constant_values mapping
+        # are padded with the default fill value, not with 0
+        ds = xr.Dataset(
+            {
+                "a": ("x", [1.0, 2.0]),
+                "b": ("x", [3, 4]),
+                "c": (("x", "y"), np.ones((2, 2))),
+            }
+        )
+
+        actual = ds.pad(x=1, constant_values={"a": 9})
+        expected = xr.Dataset(
+            {
+                "a": ("x", [9.0, 1.0, 2.0, 9.0]),
+                "b": ("x", [np.nan, 3, 4, np.nan]),
+                "c": (
+                    ("x", "y"),
+                    np.pad(np.ones((2, 2)), ((1, 1), (0, 0)), constant_values=np.nan),
+                ),
+            }
+        )
+        assert_identical(actual, expected)
+
+        actual = ds.pad(x=1, y=1, constant_values={"x": 5})
+        expected_c = np.pad(
+            np.pad(np.ones((2, 2)), ((1, 1), (0, 0)), constant_values=5),
+            ((0, 0), (1, 1)),
+            constant_values=np.nan,
+        )
+        assert_identical(actual.c.variable, xr.Variable(("x", "y"), expected_c))
+        assert_identical(actual.b.variable, xr.Variable("x", [5, 3, 4, 5]))
 
     @pytest.mark.parametrize(
         ["keep_attrs", "attrs", "expected"],
