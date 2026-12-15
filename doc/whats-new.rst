@@ -83,6 +83,10 @@ Bug Fixes
   reducing over all dimensions and there are fewer than ``min_count`` valid values,
   instead of ignoring ``min_count`` (:pull:`11998`).
   By `Manh Nguyen <https://github.com/parabol123654>`_.
+- ``sum`` with ``skipna=True`` and ``min_count`` on ``timedelta64`` arrays now
+  returns ``NaT`` when the result is a scalar and there are fewer than
+  ``min_count`` valid values, instead of ignoring ``min_count``.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 - :py:meth:`Dataset.plot.quiver` now aligns hue values with the plotted vectors,
   so missing hue values mask the correct arrows (:issue:`8928`).
 - :py:meth:`DataArray.median` and :py:meth:`Dataset.median` no longer raise on

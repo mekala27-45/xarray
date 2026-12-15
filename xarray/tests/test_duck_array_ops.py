@@ -1031,6 +1031,21 @@ def test_min_count_object_all_dims(use_dask: bool, func: str, min_count: int) ->
     assert_allclose(actual, expected)
 
 
+@pytest.mark.parametrize("dim", [None, "x"])
+@pytest.mark.parametrize("min_count", [2, 3])
+def test_min_count_timedelta(use_dask: bool, dim, min_count: int) -> None:
+    # a 0d timedelta sum must respect min_count and return NaT
+    da = DataArray(np.array([1, "NaT", 3], dtype="timedelta64[h]"), dims="x")
+    if use_dask:
+        da = da.chunk({"x": 1})
+    actual = da.sum(dim, skipna=True, min_count=min_count)
+    if min_count == 2:
+        expected = DataArray(np.timedelta64(4, "h"))
+    else:
+        expected = DataArray(np.timedelta64("NaT", "h"))
+    assert_equal(actual, expected)
+
+
 @pytest.mark.parametrize("func", ["sum", "prod"])
 def test_min_count_dataset(func):
     da = construct_dataarray(2, dtype=float, contains_nan=True, dask=False)

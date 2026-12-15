@@ -27,11 +27,14 @@ def _maybe_null_out(result, axis, mask, min_count=1):
         dtype, fill_value = dtypes.maybe_promote(result.dtype)
         result = where(null_mask, fill_value, astype(result, dtype))
 
-    elif (dtype := getattr(result, "dtype", None)) and getattr(
-        dtype, "kind", None
-    ) not in {"m", "M"}:
+    elif dtype := getattr(result, "dtype", None):
         null_mask = mask.size - duck_array_ops.sum(mask)
-        result = where(null_mask < min_count, np.nan, result)
+        # timedelta and datetime results can't hold NaN, so use NaT
+        if getattr(dtype, "kind", None) in {"m", "M"}:
+            fill_value = dtypes.maybe_promote(dtype)[1]
+        else:
+            fill_value = np.nan
+        result = where(null_mask < min_count, fill_value, result)
 
     elif not hasattr(result, "dtype"):
         # reducing an object array over all axes returns a Python scalar
