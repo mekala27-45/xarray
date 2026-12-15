@@ -9614,6 +9614,8 @@ class Dataset(
             default with an unaltered reflection around the edge value.  For
             the "odd" style, the extended part of the array is created by
             subtracting the reflected values from two times the edge value.
+            Coordinates that do not support arithmetic, such as strings or
+            datetimes, are always padded with the "even" style.
         keep_attrs : bool or None, optional
             If True, the attributes (``attrs``) will be copied from the
             original object to the new one. If False, the new object
@@ -9705,11 +9707,20 @@ class Dataset(
                     keep_attrs=keep_attrs,
                 )
             else:
+                var_pad_options = coord_pad_options
+                # "odd" reflection needs arithmetic on the values, which is not
+                # possible for e.g. string or datetime coordinates. Fall back to
+                # the default "even" reflection for those.
+                if (
+                    coord_pad_options.get("reflect_type") == "odd"
+                    and var.dtype.kind not in "iufcm"
+                ):
+                    var_pad_options = {**coord_pad_options, "reflect_type": None}
                 variables[name] = var.pad(
                     pad_width=var_pad_width,
                     mode=coord_pad_mode,
                     keep_attrs=keep_attrs,
-                    **coord_pad_options,  # type: ignore[arg-type]
+                    **var_pad_options,  # type: ignore[arg-type]
                 )
                 # reset default index of dimension coordinates
                 if (name,) == var.dims:

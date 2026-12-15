@@ -6239,6 +6239,8 @@ class DataArray(
             default with an unaltered reflection around the edge value. For
             the "odd" style, the extended part of the array is created by
             subtracting the reflected values from two times the edge value.
+            Coordinates that do not support arithmetic, such as strings or
+            datetimes, are always padded with the "even" style.
         keep_attrs : bool or None, optional
             If True, the attributes (``attrs``) will be copied from the
             original object to the new one. If False, the new object

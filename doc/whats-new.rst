@@ -192,6 +192,11 @@ Bug Fixes
   reduced. Passing a sequence such as ``q=[0.5]`` also keeps the ``quantile``
   dimension, consistent with :py:meth:`DataArray.quantile` (:pull:`12058`).
   By `Hitoshi Okazaki <https://github.com/h0kazaki>`_.
+- :py:meth:`Dataset.pad` and :py:meth:`DataArray.pad` with ``reflect_type="odd"``
+  no longer raise a ``TypeError`` when a padded coordinate holds strings,
+  datetimes or booleans. Such coordinates are now padded with the default
+  ``"even"`` reflection (:issue:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

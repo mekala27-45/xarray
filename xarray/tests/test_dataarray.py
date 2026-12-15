@@ -5037,6 +5037,27 @@ class TestDataArray:
         assert actual.shape == (7, 4, 9)
         assert_identical(actual, expected)
 
+    @pytest.mark.parametrize("mode", ("reflect", "symmetric"))
+    @pytest.mark.parametrize(
+        "coord",
+        (
+            np.array(["a", "b", "c"]),
+            pd.date_range("2000-01-01", periods=3).values,
+            np.array([True, False, True]),
+        ),
+        ids=["str", "datetime", "bool"],
+    )
+    def test_pad_reflect_odd_non_numeric_coord(self, mode, coord) -> None:
+        ar = DataArray([1, 2, 3], dims="x", coords={"x": coord, "c": ("x", coord)})
+        actual = ar.pad(x=(1, 2), mode=mode, reflect_type="odd")
+        padded_coord = np.pad(coord, (1, 2), mode=mode)
+        expected = DataArray(
+            np.pad([1, 2, 3], (1, 2), mode=mode, reflect_type="odd"),
+            dims="x",
+            coords={"x": padded_coord, "c": ("x", padded_coord)},
+        )
+        assert_identical(actual, expected)
+
     @pytest.mark.parametrize(
         ["keep_attrs", "attrs", "expected"],
         [
