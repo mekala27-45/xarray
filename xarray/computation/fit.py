@@ -17,7 +17,7 @@ import numpy as np
 from numpy.exceptions import RankWarning
 
 from xarray.computation.apply_ufunc import apply_ufunc
-from xarray.computation.computation import _ensure_numeric, where
+from xarray.computation.computation import _ensure_numeric, dot, where
 from xarray.core.dataarray import DataArray
 from xarray.core.duck_array_ops import is_duck_dask_array, least_squares
 from xarray.core.types import Dims, ErrorOptions
@@ -277,8 +277,31 @@ def polyfit(
 
         fac: Variable | int
         if cov:
-            Vbase = np.linalg.inv(np.dot(lhs.T, lhs))
-            Vbase /= np.outer(scale, scale)
+            n_valid: Variable | int
+            if skipna_da:
+                # Each fit only used the points where the data is not NaN,
+                # so the covariance must be built from those points alone.
+                valid = rhs.notnull()
+                gram = dot(
+                    Variable((true_dim, "cov_i"), lhs),
+                    Variable((true_dim, "cov_j"), lhs),
+                    valid,
+                    dim=true_dim,
+                )
+                Vbase = apply_ufunc(
+                    np.linalg.pinv,
+                    gram,
+                    input_core_dims=[["cov_i", "cov_j"]],
+                    output_core_dims=[["cov_i", "cov_j"]],
+                    dask="parallelized",
+                    output_dtypes=[np.float64],
+                )
+                n_valid = valid.sum(true_dim)
+                Vbase = Vbase.where(n_valid >= order)
+            else:
+                Vbase = Variable(("cov_i", "cov_j"), np.linalg.inv(np.dot(lhs.T, lhs)))
+                n_valid = x.shape[0]
+            Vbase = Vbase / Variable(("cov_i", "cov_j"), np.outer(scale, scale))
             if cov == "unscaled":
                 fac = 1
             else:
@@ -286,9 +309,12 @@ def polyfit(
                     raise ValueError(
                         "The number of data points must exceed order to scale the covariance matrix."
                     )
-                fac = variables[name + "polyfit_residuals"] / (x.shape[0] - order)
-            variables[name + "polyfit_covariance"] = (
-                Variable(data=Vbase, dims=("cov_i", "cov_j")) * fac
+                dof = n_valid - order
+                if isinstance(dof, Variable):
+                    dof = dof.where(dof > 0)
+                fac = variables[name + "polyfit_residuals"] / dof
+            variables[name + "polyfit_covariance"] = (Vbase * fac).transpose(
+                "cov_i", "cov_j", ...
             )
 
     return type(obj)(

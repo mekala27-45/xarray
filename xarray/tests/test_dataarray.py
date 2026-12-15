@@ -4918,6 +4918,34 @@ class TestDataArray:
         expected = da.compute().polyfit("time", 1, skipna=False)
         assert_allclose(actual, expected)
 
+    @pytest.mark.parametrize("cov", [True, "unscaled"])
+    @pytest.mark.parametrize("weighted", [False, True])
+    def test_polyfit_cov_with_nan(self, cov, weighted) -> None:
+        x = np.arange(8.0)
+        y = np.array(
+            [
+                [1.0, 2.5, 2.0, 4.5, 5.0, 5.5, 8.0, 7.5],
+                [1.0, np.nan, 2.0, 4.5, np.nan, 5.5, 8.0, np.nan],
+            ]
+        )
+        w = np.linspace(1.0, 2.0, 8)
+        da = DataArray(y, dims=("d", "x"), coords={"x": x})
+
+        out = da.polyfit("x", 1, cov=cov, w=w if weighted else None)
+
+        for i in range(2):
+            valid = ~np.isnan(y[i])
+            _, expected = np.polyfit(
+                x[valid],
+                y[i, valid],
+                1,
+                w=w[valid] if weighted else None,
+                cov=cov,
+            )
+            np.testing.assert_allclose(
+                out.polyfit_covariance.isel(d=i).values, expected
+            )
+
     def test_pad_constant(self) -> None:
         ar = DataArray(np.arange(3 * 4 * 5).reshape(3, 4, 5))
         actual = ar.pad(dim_0=(1, 3))

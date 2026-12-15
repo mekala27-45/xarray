@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- :py:meth:`DataArray.polyfit` and :py:meth:`Dataset.polyfit` with ``cov=True``
+  or ``cov="unscaled"`` now compute the covariance matrix from the points that
+  are not NaN, like the coefficients, instead of from every point along the
+  fitted dimension. This matches :py:func:`numpy.polyfit` on the valid points.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
