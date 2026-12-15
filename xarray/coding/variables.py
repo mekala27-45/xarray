@@ -610,10 +610,11 @@ class BooleanCoder(VariableCoder):
     def encode(self, variable: Variable, name: T_Name = None) -> Variable:
         if (
             (variable.dtype == bool)
-            and ("dtype" not in variable.encoding)
+            and (np.dtype(variable.encoding.get("dtype", bool)) == bool)
             and ("dtype" not in variable.attrs)
         ):
             dims, data, attrs, encoding = unpack_for_encoding(variable)
+            encoding.pop("dtype", None)
             attrs["dtype"] = "bool"
             data = duck_array_ops.astype(data, dtype="i1", copy=True)
 

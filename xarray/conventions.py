@@ -45,7 +45,9 @@ ZARR_CODERS = (
     variables.NonStringCoder(),
     variables.DefaultFillvalueCoder(),
 )
-DEFAULT_CODERS = ZARR_CODERS + (variables.BooleanCoder(),)
+# BooleanCoder runs first so that the other coders, CFMaskCoder in
+# particular, see the int8 dtype that boolean data is written with.
+DEFAULT_CODERS = (variables.BooleanCoder(),) + ZARR_CODERS
 
 if TYPE_CHECKING:
     from xarray.backends.common import AbstractDataStore

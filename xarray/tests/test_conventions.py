@@ -56,6 +56,21 @@ class TestEncodeCfVariableCoders:
         assert result.dtype == bool
         assert "dtype" not in result.attrs
 
+    @pytest.mark.parametrize("key", ["_FillValue", "missing_value"])
+    @pytest.mark.parametrize("encoding_dtype", [None, "bool"])
+    def test_default_coders_bool_fill_value(self, key, encoding_dtype) -> None:
+        # The fill value must keep its value as int8, not become True
+        encoding = {key: -1}
+        if encoding_dtype is not None:
+            encoding["dtype"] = encoding_dtype
+        var = Variable(["x"], np.array([True, False]), encoding=encoding)
+        result = conventions.encode_cf_variable(var)
+        assert result.dtype == np.int8
+        assert result.attrs["dtype"] == "bool"
+        assert_array_equal(result.values, np.array([1, 0], dtype="i1"))
+        assert result.attrs[key] == -1
+        assert result.attrs[key].dtype == np.int8
+
     def test_default_coders_encodes_bool_to_int8(self) -> None:
         var = Variable(["x"], np.array([True, False, True]))
         result = conventions.encode_cf_variable(var)

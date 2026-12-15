@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- Encoding a boolean variable with a ``_FillValue`` or ``missing_value`` now
+  keeps that value as ``int8``, the dtype boolean data is written with. Before,
+  it was cast to ``bool`` first, so a fill value such as ``-1`` was written as
+  ``1`` (``True``) (:issue:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
