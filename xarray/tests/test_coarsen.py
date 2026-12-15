@@ -64,6 +64,27 @@ def test_coarsen_min_count_with_coords(
         assert_equal(getattr(da.coarsen(time=2), name)(min_count=1), expected)
 
 
+@pytest.mark.parametrize(
+    "side, expected_any, expected_all",
+    [
+        ("left", [True, True, False], [False, False, False]),
+        ("right", [False, True, False], [False, True, False]),
+    ],
+)
+@pytest.mark.parametrize("dtype", [bool, int, float])
+def test_coarsen_pad_any_all(side, expected_any, expected_all, dtype) -> None:
+    # the padded values must not change the result of any and all
+    da = DataArray(np.array([0, 1, 1, 0, 0], dtype=dtype), dims="x")
+
+    actual = da.coarsen(x=2, boundary="pad", side=side)
+    assert_identical(actual.any(), DataArray(expected_any, dims="x"))
+    assert_identical(actual.all(), DataArray(expected_all, dims="x"))
+
+    actual_ds = da.to_dataset(name="v").coarsen(x=2, boundary="pad", side=side)
+    expected_ds = Dataset({"v": ("x", expected_any)})
+    assert_identical(actual_ds.any(), expected_ds)
+
+
 @pytest.mark.parametrize(("boundary", "side"), [("trim", "left"), ("pad", "right")])
 def test_coarsen_dataset(ds, use_dask, boundary, side):
     if use_dask:

@@ -2536,16 +2536,26 @@ class Variable(
         if not windows:
             return self._replace(attrs=_attrs)
 
-        reshaped, axes = self.coarsen_reshape(windows, boundary, side)
         if isinstance(func, str):
             name = func
             func = getattr(duck_array_ops, name, None)
             if func is None:
                 raise NameError(f"{name} is not a valid method.")
 
+        # pad with the identity of any/all so that padded values do not change
+        # the result (the default NA fill value is truthy)
+        fill_value: Any = dtypes.NA
+        if func is duck_array_ops.array_any:
+            fill_value = False
+        elif func is duck_array_ops.array_all:
+            fill_value = True
+
+        reshaped, axes = self.coarsen_reshape(
+            windows, boundary, side, fill_value=fill_value
+        )
         return self._replace(data=func(reshaped, axis=axes, **kwargs), attrs=_attrs)
 
-    def coarsen_reshape(self, windows, boundary, side):
+    def coarsen_reshape(self, windows, boundary, side, fill_value=dtypes.NA):
         """Construct a reshaped-array for coarsen."""
         if not is_dict_like(boundary):
             boundary = dict.fromkeys(windows.keys(), boundary)
@@ -2594,7 +2604,9 @@ class Variable(
                     "'trim' and 'pad'"
                 )
         if pad_widths:
-            variable = variable.pad(pad_widths, mode="constant")
+            variable = variable.pad(
+                pad_widths, mode="constant", constant_values=fill_value
+            )
 
         shape = []
         axes = []

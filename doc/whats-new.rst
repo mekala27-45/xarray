@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- ``any`` and ``all`` on :py:meth:`DataArray.coarsen` and
+  :py:meth:`Dataset.coarsen` with ``boundary="pad"`` now ignore the padded
+  values. Previously the padded NaN counted as ``True``, so ``any`` returned
+  ``True`` for a window of only ``False`` or zero values.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
