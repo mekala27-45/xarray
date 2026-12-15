@@ -138,6 +138,19 @@ def nanmean(a, axis=None, dtype=None, out=None):
         return nputils.nanmean(a, axis=axis, dtype=dtype)
 
 
+def _nanmedian_object(a, axis):
+    """In house nanmedian along an axis for object arrays.
+
+    numpy masks NaN with ``np.isnan`` when it reduces a short axis of a N-d
+    array, which fails for object arrays. Take the nanmedian of each 1-d slice
+    instead, like numpy does for long axes.
+    """
+    axis = np.lib.array_utils.normalize_axis_tuple(axis, a.ndim)
+    a = np.moveaxis(a, axis, range(-len(axis), 0))
+    a = a.reshape(a.shape[: a.ndim - len(axis)] + (-1,))
+    return np.apply_along_axis(np.nanmedian, -1, a)
+
+
 def nanmedian(a, axis=None, out=None):
     # The dask algorithm works by rechunking to one chunk along axis
     # Make sure we trigger the dask error when passing all dimensions
@@ -145,6 +158,13 @@ def nanmedian(a, axis=None, out=None):
     # possibly blow memory
     if axis is not None and len(np.atleast_1d(axis)) == a.ndim:
         axis = None
+    if (
+        axis is not None
+        and a.dtype.kind == "O"
+        and isinstance(a, np.ndarray)
+        and a.size > 0
+    ):
+        return _nanmedian_object(a, axis)
     return nputils.nanmedian(a, axis=axis)
 
 

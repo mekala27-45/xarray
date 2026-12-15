@@ -697,6 +697,20 @@ def test_min_max_object_propagates_nan(func, values) -> None:
     assert_identical(actual, expected)
 
 
+@pytest.mark.parametrize("dim", ["x", "y", "z", ("x", "z"), ("y", "z")])
+def test_median_object_along_dim(dim) -> None:
+    # numpy's nanmedian raises on object arrays when reducing a short axis
+    values = np.arange(24.0).reshape(2, 3, 4)
+    values[0, 1, 2] = np.nan
+    values[1, 2, :] = np.nan
+    da = DataArray(values.astype(object), dims=("x", "y", "z"))
+    expected = DataArray(values, dims=("x", "y", "z")).median(dim)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", "All-NaN slice encountered")
+        actual = da.median(dim)
+    assert_identical(actual, expected)
+
+
 def _reduce_params():
     for dtype, use_dask, func, skipna in itertools.product(
         [float, int, np.float32, np.bool_],

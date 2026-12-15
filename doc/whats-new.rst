@@ -198,6 +198,9 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- ``median()`` on ``object`` arrays no longer raises a ``TypeError`` when it
+  reduces some, but not all, of the dimensions (:issue:`FILL IN`, :pull:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
