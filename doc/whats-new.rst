@@ -192,6 +192,11 @@ Bug Fixes
   reduced. Passing a sequence such as ``q=[0.5]`` also keeps the ``quantile``
   dimension, consistent with :py:meth:`DataArray.quantile` (:pull:`12058`).
   By `Hitoshi Okazaki <https://github.com/h0kazaki>`_.
+- Decoding a boolean variable (stored as integers with ``dtype: bool``) that
+  has a ``_FillValue`` of ``0`` or ``False`` no longer turns ``False`` values
+  into ``True``. Boolean data cannot hold missing values, so the fill value is
+  kept in ``encoding`` but no longer used to mask the data (:issue:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

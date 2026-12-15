@@ -413,7 +413,11 @@ class CFMaskCoder(VariableCoder):
                 encoded_fill_values,
             )
 
-        if encoded_fill_values:
+        # Boolean data (stored as integers with a "dtype": "bool" attribute)
+        # cannot hold missing values. Masking it would turn values equal to
+        # the fill value into NaN, which BooleanCoder then casts to True.
+        # Keep the fill value in encoding for round-tripping, but do not mask.
+        if encoded_fill_values and attrs.get("dtype") != "bool":
             dtype: np.typing.DTypeLike
             decoded_fill_value: Any
             # in case of packed data we have to decode into float

@@ -63,6 +63,31 @@ class TestEncodeCfVariableCoders:
         assert result.attrs.get("dtype") == "bool"
 
 
+@pytest.mark.parametrize("fill_value", [0, 1])
+def test_decode_bool_with_fill_value(fill_value) -> None:
+    # Boolean data cannot hold missing values, so _FillValue must not mask it.
+    encoded = Variable(
+        ["x"],
+        np.array([0, 1, 0], dtype="i1"),
+        attrs={"dtype": "bool", "_FillValue": fill_value},
+    )
+    decoded = conventions.decode_cf_variable("a", encoded)
+    assert decoded.dtype == bool
+    assert_array_equal(decoded.values, np.array([False, True, False]))
+    assert decoded.encoding["_FillValue"] == fill_value
+
+
+@pytest.mark.parametrize("fill_value", [0, 1])
+def test_roundtrip_bool_with_fill_value(fill_value) -> None:
+    original = Variable(
+        ["x"], np.array([True, False, True]), encoding={"_FillValue": fill_value}
+    )
+    encoded = conventions.encode_cf_variable(original)
+    decoded = conventions.decode_cf_variable("a", encoded)
+    assert decoded.dtype == bool
+    assert_array_equal(decoded.values, original.values)
+
+
 class TestNativeEndiannessArray:
     def test(self) -> None:
         x = np.arange(5, dtype=">i8")
