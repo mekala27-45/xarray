@@ -403,6 +403,36 @@ class TestFormatting:
         except AssertionError:
             assert actual == expected.replace(", dtype=int64", "")
 
+    @pytest.mark.parametrize("compat", ["equals", "identical"])
+    def test_diff_array_repr_dimension_order(self, compat) -> None:
+        da_a = xr.DataArray(np.zeros((2, 2)), dims=("x", "y"))
+        da_b = da_a.transpose()
+
+        expected = dedent(
+            f"""\
+            Left and right DataArray objects are not {"equal" if compat == "equals" else "identical"}
+            Differing dimensions:
+                (x: 2, y: 2) != (y: 2, x: 2)"""
+        )
+        actual = formatting.diff_array_repr(da_a, da_b, compat)
+        assert actual == expected
+
+        actual = formatting.diff_array_repr(da_a.variable, da_b.variable, compat)
+        assert actual == expected.replace("DataArray", "Variable")
+
+    def test_diff_array_repr_dimension_order_different_sizes(self) -> None:
+        va = xr.Variable(("x", "y"), np.zeros((2, 3)))
+        vb = va.transpose()
+
+        actual = formatting.diff_array_repr(va, vb, "equals")
+        assert "Differing dimensions:\n    (x: 2, y: 3) != (y: 3, x: 2)" in actual
+        assert "Differing values:" in actual
+
+    def test_assert_equal_dimension_order_message(self) -> None:
+        da = xr.DataArray(np.zeros((2, 2)), dims=("x", "y"))
+        with pytest.raises(AssertionError, match=r"Differing dimensions"):
+            xr.testing.assert_equal(da, da.transpose())
+
     @pytest.mark.filterwarnings("error")
     def test_diff_attrs_repr_with_array(self) -> None:
         attrs_a = {"attr": np.array([0, 1])}

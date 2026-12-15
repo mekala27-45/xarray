@@ -849,7 +849,9 @@ def diff_name_summary(a, b) -> str:
 
 
 def diff_dim_summary(a, b) -> str:
-    if a.sizes != b.sizes:
+    # Comparing ``sizes`` ignores order, but the order of a DataArray's or a
+    # Variable's dimensions (a tuple) matters for equality.
+    if a.sizes != b.sizes or (isinstance(a.dims, tuple) and a.dims != b.dims):
         return f"Differing dimensions:\n    ({dim_summary(a)}) != ({dim_summary(b)})"
     else:
         return ""
