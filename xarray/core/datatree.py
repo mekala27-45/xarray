@@ -1064,7 +1064,7 @@ class DataTree(
             new_node.name = key
             new_node._set_parent(new_parent=self, child_name=key)
         else:
-            if not isinstance(val, DataArray | Variable):
+            if not isinstance(val, DataArray | Variable | tuple):
                 # accommodate other types that can be coerced into Variables
                 val = DataArray(val)
 
@@ -1149,8 +1149,10 @@ class DataTree(
                     # Datatree's name is always a string until we fix that (#8836)
                     new_child.name = str(k)
                     new_children[str(k)] = new_child
-                elif isinstance(v, DataArray | Variable):
+                elif isinstance(v, DataArray | Variable | tuple):
                     # TODO this should also accommodate other types that can be coerced into Variables
+                    # tuples of the form (dims, data[, attrs, encoding]) are
+                    # converted to variables when merging, as in Dataset.update
                     new_variables[k] = v
                 else:
                     raise TypeError(f"Type {type(v)} cannot be assigned to a DataTree")

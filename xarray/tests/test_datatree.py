@@ -442,6 +442,15 @@ class TestUpdate:
         assert_equal(dt, expected)
         assert dt.groups == ("/", "/a")
 
+    def test_update_dims_data_tuple(self) -> None:
+        dt = DataTree()
+        dt.update({"foo": ("x", [1, 2])})
+        expected = DataTree(Dataset({"foo": ("x", [1, 2])}))
+        assert_identical(dt, expected)
+
+        result = DataTree().assign(foo=("x", [1, 2]))
+        assert_identical(result, expected)
+
     def test_update_new_named_dataarray(self) -> None:
         da = xr.DataArray(name="temp", data=[0, 50])
         folder1 = DataTree(name="folder1")
@@ -678,6 +687,12 @@ class TestSetItem:
         folder1 = DataTree(name="folder1")
         folder1["results"] = 0
         assert_equal(folder1["results"], xr.DataArray(0))
+
+    def test_setitem_dims_data_tuple(self) -> None:
+        dt = DataTree.from_dict({"/": Dataset(coords={"x": [0, 1]}), "/a": None})
+        dt["a/b"] = ("x", [3, 4], {"units": "m"})
+        expected = Dataset({"b": ("x", [3, 4], {"units": "m"})}, coords={"x": [0, 1]})
+        assert_identical(dt["a"].to_dataset(), expected)
 
     def test_setitem_add_new_variable_to_empty_node(self) -> None:
         results = DataTree(name="results")

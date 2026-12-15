@@ -198,6 +198,12 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- Setting a variable on a :py:class:`DataTree` from a ``(dims, data)`` tuple, e.g.
+  ``tree["a"] = ("x", [1, 2])``, now creates a variable along ``x`` as in
+  :py:class:`Dataset`, instead of a 0-dimensional object array holding the tuple.
+  :py:meth:`DataTree.update` and :py:meth:`DataTree.assign` now also accept such
+  tuples instead of raising ``TypeError``.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
