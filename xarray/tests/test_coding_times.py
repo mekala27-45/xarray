@@ -2168,6 +2168,23 @@ def test_timedelta_decoding_options(
     assert_identical(reencoded, expected)
 
 
+@pytest.mark.parametrize(
+    "decode_timedelta",
+    [None, False, CFTimedeltaCoder(decode_via_units=False)],
+    ids=["None", "False", "coder"],
+)
+def test_masked_timedelta_units_without_timedelta_decoding(decode_timedelta) -> None:
+    # Integer data with timedelta-like units that is not decoded to timedelta64
+    # must be masked with NaN, not with the NaT sentinel value.
+    attrs = {"units": "hours", "_FillValue": np.int64(-1)}
+    encoded = Variable(["time"], np.array([1, -1, 2], dtype="int64"), attrs=attrs)
+    decoded = conventions.decode_cf_variable(
+        "foo", encoded, decode_timedelta=decode_timedelta
+    )
+    expected = Variable(["time"], [1.0, np.nan, 2.0], attrs={"units": "hours"})
+    assert_identical(decoded, expected)
+
+
 def test_timedelta_encoding_explicit_non_timedelta64_dtype() -> None:
     encoding = {"dtype": np.dtype("int32")}
     timedeltas = pd.timedelta_range(0, freq="D", periods=3)

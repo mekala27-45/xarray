@@ -198,6 +198,12 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- Decoding integer variables with timedelta-like ``units`` (e.g. ``"hours"``)
+  and a ``_FillValue`` or ``missing_value`` but no ``dtype`` attribute with the
+  default ``decode_timedelta=None`` now masks missing values with ``NaN``.
+  Before, they were replaced with the smallest ``int64`` value, because the
+  mask was prepared for a timedelta decoding that is not done by default.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

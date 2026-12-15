@@ -18,7 +18,11 @@ from xarray.coding.common import (
     unpack_for_decoding,
     unpack_for_encoding,
 )
-from xarray.coding.times import CFDatetimeCoder, CFTimedeltaCoder
+from xarray.coding.times import (
+    CFDatetimeCoder,
+    CFTimedeltaCoder,
+    has_timedelta64_encoding_dtype,
+)
 from xarray.core import dtypes, duck_array_ops, indexing
 from xarray.core.utils import emit_user_level_warning
 from xarray.core.variable import Variable
@@ -171,6 +175,30 @@ def _is_time_like(units):
         return "datetime"
     else:
         return "timedelta" if any(tstr == units for tstr in time_strings) else False
+
+
+def _will_decode_time_like(
+    attrs: MutableMapping,
+    decode_times: bool | CFDatetimeCoder,
+    decode_timedelta: bool | CFTimedeltaCoder,
+) -> bool:
+    """Check whether a time-like variable will be decoded later on.
+
+    A CFTimedeltaCoder instance only decodes variables with timedelta units
+    if ``decode_via_units`` is set, or if a timedelta64 ``dtype`` attribute is
+    present and ``decode_via_dtype`` is set.
+    """
+    is_time_like = _is_time_like(attrs.get("units"))
+    if is_time_like == "datetime":
+        return bool(decode_times)
+    if is_time_like == "timedelta":
+        if isinstance(decode_timedelta, CFTimedeltaCoder):
+            return decode_timedelta.decode_via_units or (
+                decode_timedelta.decode_via_dtype
+                and has_timedelta64_encoding_dtype(attrs)
+            )
+        return bool(decode_timedelta)
+    return False
 
 
 def _check_fill_values(
@@ -423,19 +451,17 @@ class CFMaskCoder(VariableCoder):
                     _choose_float_dtype(data.dtype, attrs),
                     np.nan,
                 )
+            # in case of no-packing special case DateTime/Timedelta to properly
+            # handle NaT, we need to check if time-like will be decoded
+            # or not in further processing
+            elif (
+                _will_decode_time_like(attrs, self.decode_times, self.decode_timedelta)
+                and data.dtype.kind in "iu"
+            ):
+                dtype = np.int64
+                decoded_fill_value = np.iinfo(np.int64).min
             else:
-                # in case of no-packing special case DateTime/Timedelta to properly
-                # handle NaT, we need to check if time-like will be decoded
-                # or not in further processing
-                is_time_like = _is_time_like(attrs.get("units"))
-                if (
-                    (is_time_like == "datetime" and self.decode_times)
-                    or (is_time_like == "timedelta" and self.decode_timedelta)
-                ) and data.dtype.kind in "iu":
-                    dtype = np.int64
-                    decoded_fill_value = np.iinfo(np.int64).min
-                else:
-                    dtype, decoded_fill_value = dtypes.maybe_promote(data.dtype)
+                dtype, decoded_fill_value = dtypes.maybe_promote(data.dtype)
 
             transform = partial(
                 _apply_mask,
