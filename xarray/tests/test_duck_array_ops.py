@@ -562,6 +562,35 @@ def test_cftime_datetime_mean(use_dask):
     assert_equal(result, expected)
 
 
+@requires_cftime
+def test_cftime_datetime_median() -> None:
+    times = date_range("2000", periods=4, calendar="noleap", use_cftime=True)
+    da = DataArray(times, dims=["time"])
+    da_2d = DataArray(times.values.reshape(2, 2), dims=["x", "y"])
+
+    # even number of values: the two middle ones are averaged
+    expected = DataArray(times.date_type(2000, 1, 2, 12))
+    assert_equal(da.median(), expected)
+    # odd number of values
+    expected = DataArray(times.date_type(2000, 1, 2))
+    assert_equal(da.isel(time=[0, 1, 3]).median(), expected)
+
+    expected_y = DataArray(
+        [times.date_type(2000, 1, 1, 12), times.date_type(2000, 1, 3, 12)],
+        dims=["x"],
+    )
+    assert_equal(da_2d.median("y"), expected_y)
+
+
+@requires_cftime
+def test_dataset_median_with_cftime_variable() -> None:
+    times = date_range("2000", periods=4, calendar="noleap", use_cftime=True)
+    ds = Dataset({"t": ("x", times), "v": ("x", np.arange(4.0))})
+    actual = ds.median()
+    assert actual["t"].item() == times.date_type(2000, 1, 2, 12)
+    assert actual["v"].item() == 1.5
+
+
 def test_mean_over_long_spanning_datetime64(use_dask) -> None:
     array = np.array(["1678-01-01", "NaT", "2260-01-01"], dtype="datetime64[ns]")
     da = DataArray(array, dims=["time"])

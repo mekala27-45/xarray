@@ -811,10 +811,17 @@ def median(
     skipna: bool | None = None,
     **kwargs: Any,
 ) -> Any:
-    """Inhouse median that can handle np.datetime64 and np.timedelta64 dtypes."""
+    """Inhouse median that can handle np.datetime64, np.timedelta64 or cftime.datetime dtypes."""
+    from xarray.core.common import _contains_cftime_datetimes
+
     array = asarray(array)
     if dtypes.is_datetime_like(array.dtype):
         return _timelike_reduce(_median, array, axis=axis, skipna=skipna, **kwargs)
+    elif _contains_cftime_datetimes(array):
+        offset = min(array)
+        timedeltas = datetime_to_numeric(array, offset, datetime_unit="us")
+        median_timedeltas = _median(timedeltas, axis=axis, skipna=skipna, **kwargs)
+        return _to_pytimedelta(median_timedeltas, unit="us") + offset
     return _median(array, axis=axis, skipna=skipna, **kwargs)
 
 

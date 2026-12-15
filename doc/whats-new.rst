@@ -184,6 +184,11 @@ Bug Fixes
   from the same path is still open, a regression in v2026.12.0
   (:issue:`12034`, :pull:`12041`).
   By `1915rising <https://github.com/1915rising>`_.
+- ``median()`` now works on ``cftime.datetime`` data, as ``mean()`` and
+  ``quantile()`` already do, and :py:meth:`Dataset.median` no longer raises
+  when the dataset contains a ``cftime.datetime`` variable
+  (:issue:`FILL IN`, :pull:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
