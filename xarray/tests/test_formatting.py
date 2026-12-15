@@ -731,6 +731,74 @@ class TestFormatting:
         actual = formatting.diff_datatree_repr(dt_1, dt_2, "identical")
         assert actual == expected
 
+    def test_diff_datatree_repr_node_attrs(self) -> None:
+        dt_1: xr.DataTree = xr.DataTree.from_dict(
+            {
+                "/": xr.Dataset(attrs={"units": "m"}),
+                "a": xr.Dataset({"v": np.int64(1)}, attrs={"source": "x"}),
+            }
+        )
+        dt_2: xr.DataTree = xr.DataTree.from_dict(
+            {
+                "/": xr.Dataset(attrs={"units": "ft"}),
+                "a": xr.Dataset({"v": np.int64(1)}, attrs={"source": "y"}),
+            }
+        )
+
+        expected = dedent(
+            """\
+            Left and right DataTree objects are not identical
+
+            Data at root node does not match:
+                Differing attributes:
+                L   units: m
+                R   units: ft
+
+            Data at node 'a' does not match:
+                Differing attributes:
+                L   source: x
+                R   source: y"""
+        )
+        actual = formatting.diff_datatree_repr(dt_1, dt_2, "identical")
+        assert actual == expected
+
+    def test_diff_datatree_repr_node_attrs_only_on_one_side(self) -> None:
+        dt_1: xr.DataTree = xr.DataTree.from_dict(
+            {"a": xr.Dataset(attrs={"units": "m"})}
+        )
+        dt_2: xr.DataTree = xr.DataTree.from_dict({"a": xr.Dataset()})
+
+        expected = dedent(
+            """\
+            Left and right DataTree objects are not identical
+
+            Data at node 'a' does not match:
+                Attributes only on the left object:
+                    units: m"""
+        )
+        actual = formatting.diff_datatree_repr(dt_1, dt_2, "identical")
+        assert actual == expected
+
+    def test_diff_datatree_repr_equals_ignores_node_attrs(self) -> None:
+        dt_1: xr.DataTree = xr.DataTree.from_dict(
+            {"a": xr.Dataset({"v": np.int64(1)}, attrs={"units": "m"})}
+        )
+        dt_2: xr.DataTree = xr.DataTree.from_dict(
+            {"a": xr.Dataset({"v": np.int64(2)}, attrs={"units": "ft"})}
+        )
+
+        expected = dedent(
+            """\
+            Left and right DataTree objects are not equal
+
+            Data at node 'a' does not match:
+                Differing data variables:
+                L   v        int64 8B 1
+                R   v        int64 8B 2"""
+        )
+        actual = formatting.diff_datatree_repr(dt_1, dt_2, "equals")
+        assert actual == expected
+
     def test_diff_datatree_repr_equals(self) -> None:
         ds1 = xr.Dataset(data_vars={"data": ("y", np.array([5, 2], dtype=np.int64))})
         ds2 = xr.Dataset(

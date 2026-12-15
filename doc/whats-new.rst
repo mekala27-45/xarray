@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- The failure message of :py:func:`testing.assert_identical` for
+  :py:class:`DataTree` objects now lists differing node attributes, instead of
+  showing no differences when only the attributes of a node differ
+  (:issue:`FILL IN`, :pull:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

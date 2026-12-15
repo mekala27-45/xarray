@@ -1150,7 +1150,14 @@ def diff_nodewise_summary(a: DataTree, b: DataTree, compat):
     for path, (node_a, node_b) in group_subtrees(a, b):
         a_ds, b_ds = node_a.dataset, node_b.dataset
 
-        if not a_ds._all_compat(b_ds, compat):
+        # Dataset._all_compat only compares variables, so node attributes
+        # need the full Dataset.identical check to be reported
+        if compat == "identical":
+            nodes_match = a_ds.identical(b_ds)
+        else:
+            nodes_match = a_ds._all_compat(b_ds, compat)
+
+        if not nodes_match:
             path_str = "root node" if path == "." else f"node {path!r}"
             dataset_diff = diff_dataset_repr(a_ds, b_ds, compat)
             data_diff = indent(
