@@ -198,6 +198,10 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- ``median(skipna=False)`` on ``object`` arrays now returns NaN for every slice
+  that contains NaN, like for float arrays, instead of ignoring the NaN unless it
+  ends up in the middle (:issue:`FILL IN`, :pull:`FILL IN`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

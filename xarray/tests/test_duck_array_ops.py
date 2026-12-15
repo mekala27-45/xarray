@@ -697,6 +697,24 @@ def test_min_max_object_propagates_nan(func, values) -> None:
     assert_identical(actual, expected)
 
 
+@pytest.mark.parametrize(
+    "values", [[1.0, 2.0, np.nan], [np.nan, 1.0, 2.0], [1.0, np.nan, 2.0]]
+)
+def test_median_object_propagates_nan(values) -> None:
+    da = DataArray(np.array(values, dtype=object))
+    actual = da.median(skipna=False)
+    assert np.isnan(actual.item())
+
+
+@pytest.mark.parametrize("dim", ["x", "y", None])
+def test_median_object_propagates_nan_along_dim(dim) -> None:
+    values = np.array([[1.0, 2.0, np.nan], [np.nan, 1.0, 2.0], [1.0, 2.0, 3.0]])
+    da = DataArray(values.astype(object), dims=("x", "y"))
+    actual = da.median(dim, skipna=False)
+    expected = DataArray(values, dims=("x", "y")).median(dim, skipna=False)
+    assert_allclose(actual.astype(float), expected)
+
+
 def _reduce_params():
     for dtype, use_dask, func, skipna in itertools.product(
         [float, int, np.float32, np.bool_],

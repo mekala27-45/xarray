@@ -544,6 +544,16 @@ def _create_nan_agg_method(name, coerce_strings=False, invariant_0d=False):
                 result = nanfunc(values, axis=axis, **kwargs)
                 return where_method(result, ~array_any(isnull(values), axis=axis))
 
+        elif name == "median" and dtypes.is_object(values.dtype):
+            # numpy's median of object arrays only returns NaN when NaN ends
+            # up in the middle after partitioning, so mask every slice that
+            # contains a null
+            median_func = getattr(xp, name)
+
+            def func(values, axis=None, **kwargs):
+                result = median_func(values, axis=axis, **kwargs)
+                return where_method(result, ~array_any(isnull(values), axis=axis))
+
         else:
             if name in ["sum", "prod"]:
                 kwargs.pop("min_count", None)
