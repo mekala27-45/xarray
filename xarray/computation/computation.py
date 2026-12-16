@@ -304,6 +304,11 @@ def _cov_corr(
         return cast(T_DataArray, corr)
 
 
+def _cross_2d(a, b):
+    """Return the z-component of the cross product of 2D vectors on the last axis."""
+    return a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+
+
 def cross(
     a: DataArray | Variable, b: DataArray | Variable, *, dim: Hashable
 ) -> DataArray | Variable:
@@ -455,8 +460,15 @@ def cross(
 
     from xarray.computation.apply_ufunc import apply_ufunc
 
+    if a.sizes[dim] == 2:
+        # Both vectors are 2D here. np.cross deprecated 2D vectors in numpy 2.0
+        # and later versions reject them, so compute the z-component directly.
+        func = _cross_2d
+    else:
+        func = duck_array_ops.cross
+
     c = apply_ufunc(
-        duck_array_ops.cross,
+        func,
         a,
         b,
         input_core_dims=[[dim], [dim]],

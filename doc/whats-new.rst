@@ -198,6 +198,10 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- :py:func:`cross` no longer raises a ``ValueError`` with recent numpy versions
+  when both vectors have length 2 along ``dim``. As documented, it returns the
+  z-component of the cross product (:pull:`XXXX`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

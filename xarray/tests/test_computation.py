@@ -2902,6 +2902,42 @@ def test_cross(a, b, ae, be, dim: str, axis: int, use_dask: bool) -> None:
     xr.testing.assert_duckarray_allclose(expected, actual)
 
 
+@pytest.mark.parametrize("cls", [xr.DataArray, xr.Variable])
+def test_cross_2d_vectors(cls, use_dask: bool) -> None:
+    # Both vectors are 2D, so only the z-component of the cross product is
+    # returned. Recent numpy versions no longer accept 2D vectors in np.cross.
+    ae = np.array([[1, 2], [3, 4], [-2, 5]])
+    be = np.array([[5, 6], [7, 8], [1, 1]])
+    a = cls(dims=["time", "cartesian"], data=ae)
+    b = cls(dims=["time", "cartesian"], data=be)
+
+    if use_dask:
+        a = a.chunk()
+        b = b.chunk()
+
+    padding = ((0, 0), (0, 1))
+    expected = np.cross(np.pad(ae, padding), np.pad(be, padding))[:, 2]
+    actual = xr.cross(a, b, dim="cartesian")
+    assert actual.dims == ("time",)
+    xr.testing.assert_duckarray_allclose(expected, actual)
+
+
+def test_cross_2d_vectors_with_coords() -> None:
+    a = xr.DataArray(
+        [[1, 2], [3, 4]],
+        dims=["time", "cartesian"],
+        coords={"time": [0, 1], "cartesian": ["x", "y"]},
+    )
+    b = xr.DataArray(
+        [[5, 6], [7, 8]],
+        dims=["time", "cartesian"],
+        coords={"time": [0, 1], "cartesian": ["x", "y"]},
+    )
+    actual = xr.cross(a, b, dim="cartesian")
+    expected = xr.DataArray([-4, -4], dims=["time"], coords={"time": [0, 1]})
+    xr.testing.assert_identical(actual, expected)
+
+
 @pytest.mark.parametrize("compute_backend", ["numbagg"], indirect=True)
 def test_complex_number_reduce(compute_backend):
     da = xr.DataArray(np.ones((2,), dtype=np.complex64), dims=["x"])
