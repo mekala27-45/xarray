@@ -166,6 +166,9 @@ class CFTimeGrouper:
             raise ValueError("Value falls after last bin")
 
         integer_bins = np.searchsorted(index, datetime_bins, side=self.closed)
+        # As in pandas, the first bin starts at the first value, even when
+        # that value falls on the first edge of a bin closed on the right.
+        integer_bins[0] = 0
         counts = np.diff(integer_bins)
         codes = np.repeat(np.arange(len(labels)), counts)
         first_items = pd.Series(integer_bins[:-1], labels, copy=False)

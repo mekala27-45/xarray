@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- Resampling along a :py:class:`CFTimeIndex` with ``origin="end"`` or
+  ``origin="end_day"`` and an ``offset`` that puts the first bin edge on the first
+  time no longer raises ``ValueError: cannot reshape array``. As in pandas, that
+  first value now goes in the first bin, also for bins closed on the right.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

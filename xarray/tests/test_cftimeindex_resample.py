@@ -277,6 +277,32 @@ def test_origin(closed, origin) -> None:
     )
 
 
+@pytest.mark.parametrize("closed", [None, "right"])
+@pytest.mark.parametrize(
+    ("start", "origin", "offset"),
+    [
+        ("2000-01-01T03:00", "end", "-6h"),
+        ("2000-01-01T01:00", "end_day", "-2h"),
+    ],
+)
+def test_first_value_on_first_bin_edge(closed, start, origin, offset) -> None:
+    # The origin and offset put the first bin edge on the first value. As in
+    # pandas, that value goes in the first bin even though bins are closed on
+    # the right.
+    index_kwargs: DateRangeKwargs = dict(start=start, periods=12, freq="3h", unit="ns")
+    datetime_index = pd.date_range(**index_kwargs)
+    cftime_index = xr.date_range(**index_kwargs, use_cftime=True)
+
+    compare_against_pandas(
+        da(datetime_index),
+        da(cftime_index),
+        "9h",
+        closed=closed,
+        origin=origin,
+        offset=offset,
+    )
+
+
 @pytest.mark.parametrize("offset", ["foo", "5MS", 10])
 def test_invalid_offset_error(offset: str | int) -> None:
     cftime_index = xr.date_range("2000", periods=5, use_cftime=True)
