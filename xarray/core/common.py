@@ -1223,6 +1223,15 @@ class DataWithCoords(AttrAccessMixin):
 
             self = self.isel(**indexers)
             cond = cond.isel(**indexers)
+            if isinstance(other, Dataset | DataArray):
+                # drop the same positions from ``other`` so it still lines up
+                other = other.isel(
+                    {
+                        dim: indexer
+                        for dim, indexer in indexers.items()
+                        if other.sizes.get(dim) == indexer.size
+                    }
+                )
 
         from xarray.computation import ops
 

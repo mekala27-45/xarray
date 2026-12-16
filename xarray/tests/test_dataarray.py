@@ -3223,6 +3223,33 @@ class TestDataArray:
         actual = arr.where(lambda x: x.y < 2, lambda x: x + 1)
         assert_identical(actual, expected)
 
+    def test_where_drop_other_array(self) -> None:
+        arr = DataArray(
+            [[1, 2], [3, 4], [5, 6]],
+            dims=("x", "y"),
+            coords={"x": [0, 1, 2], "y": [10, 20]},
+        )
+        cond = (arr == 3) | (arr == 6)
+        expected = DataArray(
+            [[3, -4], [-5, 6]],
+            dims=("x", "y"),
+            coords={"x": [1, 2], "y": [10, 20]},
+        )
+        actual = arr.where(cond, -arr, drop=True)
+        assert_identical(actual, expected)
+
+        actual = arr.where(lambda a: (a == 3) | (a == 6), lambda a: -a, drop=True)
+        assert_identical(actual, expected)
+
+        # other without indexes and with fewer dimensions
+        actual = arr.where(cond, DataArray([-1, -2], dims="y"), drop=True)
+        expected = DataArray(
+            [[3, -2], [-1, 6]],
+            dims=("x", "y"),
+            coords={"x": [1, 2], "y": [10, 20]},
+        )
+        assert_identical(actual, expected)
+
     def test_where_string(self) -> None:
         array = DataArray(["a", "b"])
         expected = DataArray(np.array(["a", np.nan], dtype=object))

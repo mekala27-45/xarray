@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- :py:meth:`DataArray.where` and :py:meth:`Dataset.where` with ``drop=True`` no
+  longer raise an alignment error when ``other`` is a :py:class:`DataArray` or
+  :py:class:`Dataset` (or a callable that returns one). The labels dropped from
+  the object are now also dropped from ``other``.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

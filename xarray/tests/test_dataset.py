@@ -6607,6 +6607,29 @@ class TestDataset:
         assert actual9.sizes["x"] == 2
         assert_identical(expected9, actual9)
 
+    def test_where_drop_other_array(self) -> None:
+        ds = Dataset(
+            {
+                "a": (("x", "y"), [[1, 2], [3, 4], [5, 6]]),
+                "b": (("x", "y"), [[7, 8], [9, 10], [11, 12]]),
+            },
+            coords={"x": [0, 1, 2], "y": [10, 20]},
+        )
+        cond = (ds.a == 3) | (ds.a == 6)
+        expected = Dataset(
+            {
+                "a": (("x", "y"), [[3, -4], [-5, 6]]),
+                "b": (("x", "y"), [[9, -10], [-11, 12]]),
+            },
+            coords={"x": [1, 2], "y": [10, 20]},
+        )
+        actual = ds.where(cond, -ds, drop=True)
+        assert_identical(actual, expected)
+
+        # other that does not match after the drop still raises
+        with pytest.raises(ValueError, match=r"cannot align"):
+            ds.where(cond, -ds.isel(x=[0, 1]), drop=True)
+
     def test_where_drop_empty(self) -> None:
         # regression test for GH1341
         array = DataArray(np.random.rand(100, 10), dims=["nCells", "nVertLevels"])
