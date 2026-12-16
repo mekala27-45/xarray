@@ -405,7 +405,10 @@ class BinGrouper(Grouper):
             np.asarray(data).ravel(),
             bins=self.bins,
             right=self.right,
-            labels=self.labels,
+            # labels=False makes pandas return a plain array of integer
+            # indicators. Ask for the categorical instead, so that the codes
+            # and categories are available, and handle labels=False below.
+            labels=None if self.labels is False else self.labels,
             precision=self.precision,
             include_lowest=self.include_lowest,
             duplicates=self.duplicates,
@@ -446,7 +449,10 @@ class BinGrouper(Grouper):
         # This seems silly, but it lets us have Pandas handle the complexity
         # of `labels`, `precision`, and `include_lowest`, even when group is a chunked array
         # Pandas ignores labels when IntervalIndex is passed
-        if self.labels is None or not isinstance(self.bins, pd.IntervalIndex):
+        if self.labels is False:
+            dummy, _ = self._cut(np.array([0]).astype(group.dtype))
+            full_index = pd.RangeIndex(len(dummy.categories))
+        elif self.labels is None or not isinstance(self.bins, pd.IntervalIndex):
             dummy, _ = self._cut(np.array([0]).astype(group.dtype))
             full_index = dummy.categories
         else:

@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- :py:meth:`DataArray.groupby_bins`, :py:meth:`Dataset.groupby_bins` and
+  :py:class:`groupers.BinGrouper` now accept ``labels=False`` and label the bins
+  with integer indicators, as :py:func:`pandas.cut` does, instead of raising
+  ``AttributeError``.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

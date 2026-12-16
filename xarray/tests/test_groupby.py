@@ -1198,6 +1198,47 @@ def test_groupby_bins_cut_kwargs(use_flox: bool, x_bins) -> None:
         assert actual.xindexes["x_bins"].index.equals(pd.Index(labels))  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize(
+    "bins", ((-1, 1, 3, 10), pd.IntervalIndex.from_breaks((-1, 1, 3, 10)))
+)
+@pytest.mark.parametrize("use_flox", [True, False])
+def test_groupby_bins_labels_false(use_flox: bool, bins) -> None:
+    # labels=False labels the bins with integer indicators, as pandas.cut does
+    da = xr.DataArray(
+        np.arange(6.0), dims="x", coords={"x": [0, 1, 2, 3, 4, 20]}, name="a"
+    )
+    # x=20 falls outside the bins and is dropped
+    expected = xr.DataArray(
+        [1.0, 5.0, 4.0],
+        dims="x_bins",
+        coords={"x_bins": [0, 1, 2]},
+        name="a",
+    )
+
+    with xr.set_options(use_flox=use_flox):
+        actual = da.groupby_bins("x", bins=bins, labels=False).sum()
+    assert_identical(expected, actual)
+
+    with xr.set_options(use_flox=use_flox):
+        actual = da.groupby(x=BinGrouper(bins=bins, labels=False)).sum()
+    assert_identical(expected, actual)
+
+    with xr.set_options(use_flox=use_flox):
+        actual_ds = da.to_dataset().groupby_bins("x", bins=bins, labels=False).sum()
+    assert_identical(expected.to_dataset(), actual_ds)
+
+
+@pytest.mark.parametrize("use_flox", [True, False])
+def test_groupby_bins_labels_false_int_bins(use_flox: bool) -> None:
+    da = xr.DataArray(np.arange(6.0), dims="x", coords={"x": np.arange(6)})
+    with xr.set_options(use_flox=use_flox):
+        actual = da.groupby(x=BinGrouper(bins=3, labels=False)).sum()
+    expected = xr.DataArray(
+        [1.0, 5.0, 9.0], dims="x_bins", coords={"x_bins": [0, 1, 2]}
+    )
+    assert_identical(expected, actual)
+
+
 @pytest.mark.parametrize("indexed_coord", [True, False])
 @pytest.mark.parametrize(
     ["groupby_method", "args"],

@@ -7539,8 +7539,9 @@ class DataArray(
             (1,2], (2,3], (3,4].
         labels : array-like, False or None, default: None
             Used as labels for the resulting bins. Must be of the same length as
-            the resulting bins. If False, string bin labels are assigned by
-            `pandas.cut`.
+            the resulting bins. If None, interval bin labels are assigned by
+            `pandas.cut`. If False, the bins are labelled with integer
+            indicators.
         precision : int, default: 3
             The precision at which to store and display the bins labels.
         include_lowest : bool, default: False
