@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- Grouping with :py:class:`groupers.UniqueGrouper` and ``labels`` that are not
+  all present in the data no longer raises a ``ValueError`` about conflicting
+  sizes. Groups for missing labels are now filled with NaN, like empty bins with
+  :py:class:`groupers.BinGrouper`.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

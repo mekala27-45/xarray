@@ -3500,6 +3500,27 @@ def test_time_grouping_seasons_specified() -> None:
     assert_identical(actual, expected.reindex(season=labels))
 
 
+@pytest.mark.parametrize("labels", [["a", "z", "b"], ["z", "c", "a", "b"]])
+def test_unique_grouper_labels_not_in_data(labels) -> None:
+    da = DataArray(
+        [1.0, 2.0, 3.0, 4.0, 5.0],
+        dims="x",
+        coords={"lab": ("x", ["a", "b", "a", "c", "b"])},
+        name="foo",
+    )
+    with xr.set_options(use_flox=False):
+        for obj in [da, da.to_dataset()]:
+            gb = obj.groupby(lab=UniqueGrouper(labels=labels))
+            expected = obj.groupby("lab").sum().reindex(lab=labels)
+            assert_identical(gb.sum(), expected)
+            assert_identical(gb.map(lambda x: x.sum("x")), expected)
+
+    gb = da.groupby(lab=UniqueGrouper(labels=labels))
+    present = [label for label in labels if label != "z"]
+    assert list(gb.groups) == present
+    assert [label for label, _ in gb] == present
+
+
 def test_multiple_grouper_unsorted_order() -> None:
     time = xr.date_range("2001-01-01", "2003-01-01", freq="MS")
     ds = xr.Dataset({"foo": np.arange(time.size)}, coords={"time": ("time", time)})

@@ -267,12 +267,19 @@ class UniqueGrouper(Grouper):
             output_dtypes=[np.int64],
             keep_attrs=True,
         )
+        unique_values = self.labels
+        if not is_chunked_array(codes.data):
+            # Labels that are absent from the data are empty groups. They are
+            # restored with missing values when the result is reindexed to
+            # ``full_index``.
+            uniques = np.sort(pd.unique(codes.data.ravel()))
+            unique_values = np.asarray(self.labels)[uniques[uniques != -1]]
         return EncodedGroups(
             codes=codes,
             full_index=pd.Index(self.labels),  # type: ignore[arg-type]
             unique_coord=Variable(
                 dims=codes.name,
-                data=self.labels,
+                data=unique_values,
                 attrs=self.group.attrs,
             ),
         )
