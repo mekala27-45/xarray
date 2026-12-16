@@ -2407,6 +2407,51 @@ class TestAggregations:
         ):
             dt.mean("invalid")
 
+    def test_reduce_drops_inherited_coords(self) -> None:
+        tree = DataTree.from_dict(
+            {
+                "/": xr.Dataset({"a": ("x", [1, 2, 3])}, coords={"x": [10, 20, 30]}),
+                "/child": xr.Dataset({"b": ("y", [4, 5])}),
+            }
+        )
+
+        expected = DataTree.from_dict(
+            {
+                "/": xr.Dataset({"a": 2.0}),
+                "/child": xr.Dataset({"b": 4.5}),
+            }
+        )
+        actual = tree.mean()
+        assert_identical(expected, actual)
+
+        expected = DataTree.from_dict(
+            {
+                "/": xr.Dataset({"a": 2.0}),
+                "/child": xr.Dataset({"b": ("y", [4, 5])}),
+            }
+        )
+        actual = tree.mean("x")
+        assert_identical(expected, actual)
+        assert "x" not in actual.children["child"].to_dataset(inherit=False).coords
+
+    def test_cum_method_keeps_inherited_coords(self) -> None:
+        tree = DataTree.from_dict(
+            {
+                "/": xr.Dataset({"a": ("x", [1, 2, 3])}, coords={"x": [10, 20, 30]}),
+                "/child": xr.Dataset({"b": ("y", [4, 5])}),
+            }
+        )
+
+        expected = DataTree.from_dict(
+            {
+                "/": xr.Dataset({"a": ("x", [1, 3, 6])}, coords={"x": [10, 20, 30]}),
+                "/child": xr.Dataset({"b": ("y", [4, 9])}),
+            }
+        )
+        actual = tree.cumsum()
+        assert_identical(expected, actual)
+        assert "x" not in actual.children["child"].to_dataset(inherit=False).coords
+
     def test_subtree(self) -> None:
         tree = DataTree.from_dict(
             {

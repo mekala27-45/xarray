@@ -2263,7 +2263,7 @@ class DataTree(
         dims = parse_dims_as_set(dim, self._get_all_dims())
         result = {}
         for path, node in self.subtree_with_keys:
-            reduce_dims = [d for d in node._node_dims if d in dims]
+            reduce_dims = [d for d in node.dims if d in dims]
 
             # Prefer Dataset.func(...) over Dataset.reduce(func, ...),
             # because Dataset.func(...) may do further func-specific processing:

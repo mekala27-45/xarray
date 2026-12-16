@@ -198,6 +198,11 @@ Bug Fixes
   ``rsync -t``) no longer shares dask names with the old file (:issue:`12049`,
   :pull:`12053`).
   By `Huy Nguyen <https://github.com/hxyng>`_.
+- Reductions of a :py:class:`DataTree`, such as ``mean`` or ``sum``, now also
+  reduce over dimensions that a node inherits from its parents. Before, a reduced
+  inherited coordinate was copied into child nodes that had no variable along that
+  dimension, e.g. ``tree.mean("x")`` left ``x`` on such children (:pull:`XXXX`).
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation
