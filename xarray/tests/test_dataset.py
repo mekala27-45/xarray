@@ -4501,6 +4501,19 @@ class TestDataset:
         ):
             ds.unstack("x")
 
+    def test_unstack_missing_level_values(self) -> None:
+        # pandas encodes a missing label with the code -1, which used to put the
+        # data at the last label of the level and silently overwrite it
+        ds = Dataset(
+            {"v": (("x", "y"), np.arange(6.0).reshape(3, 2))},
+            coords={"x": [1.0, np.nan, 2.0], "y": ["a", "b"]},
+        )
+        stacked = ds.stack(z=("x", "y"))
+        with pytest.raises(ValueError, match=r"missing values in level\(s\) \['x'\]"):
+            stacked.unstack("z")
+        with pytest.raises(ValueError, match=r"missing values in level\(s\) \['x'\]"):
+            stacked.v.unstack("z")
+
     def test_unstack_fill_value(self) -> None:
         ds = xr.Dataset(
             {"var": (("x",), np.arange(6)), "other_var": (("x",), np.arange(3, 9))},
@@ -6224,6 +6237,16 @@ class TestDataset:
         df_nonunique = df.iloc[[0, 0], :]
         with pytest.raises(ValueError, match=r"non-unique MultiIndex"):
             Dataset.from_dataframe(df_nonunique)
+
+    def test_from_dataframe_multiindex_missing_level_values(self) -> None:
+        index = pd.MultiIndex.from_arrays(
+            [[1.0, np.nan, 2.0], ["a", "b", "a"]], names=["x", "y"]
+        )
+        df = pd.DataFrame({"z": [1, 2, 3]}, index=index)
+        with pytest.raises(ValueError, match=r"missing values in level\(s\) \['x'\]"):
+            Dataset.from_dataframe(df)
+        with pytest.raises(ValueError, match=r"missing values in level\(s\) \['x'\]"):
+            DataArray.from_series(df["z"])
 
     def test_from_dataframe_unsorted_levels(self) -> None:
         # regression test for GH-4186

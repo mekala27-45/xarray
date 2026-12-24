@@ -379,6 +379,13 @@ Bug Fixes
   ``ddof`` is not smaller than the number of valid values, and ``std`` no longer
   raises a ``TypeError`` (:pull:`11987`).
   By `Manh Nguyen <https://github.com/parabol123654>`_.
+- :py:meth:`Dataset.unstack`, :py:meth:`DataArray.unstack`,
+  :py:meth:`Dataset.from_dataframe` and :py:meth:`DataArray.from_series` now
+  raise a ``ValueError`` when a level of the ``MultiIndex`` has missing values,
+  e.g. after stacking a coordinate that contains NaN. Previously the values
+  with a missing label were silently written to the last label of that level,
+  overwriting the data there.
+  By `Ajay Mekala <https://github.com/mekala27-45>`_.
 
 
 Documentation

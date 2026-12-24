@@ -69,6 +69,7 @@ from xarray.core.indexes import (
     filter_indexes_from_coords,
     is_full_ordered_product,
     isel_indexes,
+    levels_with_missing_values,
     remove_unused_levels_categories,
     roll_indexes,
 )
@@ -8089,6 +8090,13 @@ class Dataset(
         if isinstance(idx, pd.MultiIndex) and not idx.is_unique:
             raise ValueError(
                 "cannot convert a DataFrame with a non-unique MultiIndex into xarray"
+            )
+        if isinstance(idx, pd.MultiIndex) and (
+            missing := levels_with_missing_values(idx)
+        ):
+            raise ValueError(
+                "cannot convert a DataFrame with a MultiIndex containing missing "
+                f"values in level(s) {missing} into xarray"
             )
 
         arrays: list[tuple[Hashable, np.ndarray]] = []

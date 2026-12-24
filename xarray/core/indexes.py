@@ -1058,6 +1058,19 @@ def remove_unused_levels_categories[T_PDIndex: pd.Index](index: T_PDIndex) -> T_
     return index
 
 
+def levels_with_missing_values(index: pd.MultiIndex) -> list[Hashable]:
+    """Return the names of the levels of ``index`` that have missing values.
+
+    pandas encodes a missing label with the code -1, which NumPy indexing would
+    treat as the last label of the level.
+    """
+    return [
+        name
+        for name, codes in zip(index.names, index.codes, strict=True)
+        if (np.asarray(codes) == -1).any()
+    ]
+
+
 def is_full_ordered_product(index: pd.MultiIndex) -> bool:
     """Check whether index contains every combination of its levels' values.
 
@@ -1218,6 +1231,11 @@ class PandasMultiIndex(PandasIndex):
             clean_index = self.index
         else:
             clean_index = remove_unused_levels_categories(self.index)
+            if missing := levels_with_missing_values(clean_index):
+                raise ValueError(
+                    "Cannot unstack MultiIndex containing missing values in "
+                    f"level(s) {missing}. Drop or fill them before unstacking."
+                )
 
         if clean_index is not self.index and not clean_index.is_unique:
             raise ValueError(
